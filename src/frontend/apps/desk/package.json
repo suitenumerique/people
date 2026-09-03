@@ -15,6 +15,7 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
+    "@eslint/js": "10.0.1",
     "@gouvfr-lasuite/cunningham-react": "4.4.0",
     "@gouvfr-lasuite/cunningham-tokens": "^3.1.0",
     "@gouvfr-lasuite/ui-kit": "0.28.1",
