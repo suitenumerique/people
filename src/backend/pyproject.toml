@@ -30,6 +30,7 @@ dependencies = [
     "boto3==1.44.3",
     "celery[redis]==5.7.0",
     "cryptography>=50.0.0",
+    "dimail",
     "django-celery-beat==2.9.0",
     "django-celery-results==2.6.0",
     "django-configurations==2.5.1",
@@ -74,6 +75,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "dimail",
     "drf-spectacular-sidecar==2026.10.1",
     "ipdb==0.13.13",
     "ipython==9.18.1",
@@ -175,3 +177,6 @@ skip_empty = true
 
 [tool.coverage.json]
 pretty_print = true
+
+[tool.uv.sources]
+dimail = { git = "https://gitlab.mim-libre.fr/dimail/dimail-client" }
