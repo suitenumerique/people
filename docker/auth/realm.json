@@ -47,11 +47,12 @@
     {
       "username": "people",
       "email": "people@people.world",
-      "firstName": "John",
+      "firstName": "Jane",
       "lastName": "Doe",
       "enabled": true,
       "attributes": {
-          "siret": "13002526500013"
+          "siret": "13002526500013",
+          "proconnect:roles": ["agent_public", "agent_public_etat"]
       },
       "credentials": [
         {
@@ -130,57 +131,6 @@
       "realmRoles": ["user"]
     },
     {
-      "username": "e2e.team-member",
-      "email": "e2e.team-member@example.com",
-      "firstName": "E2E",
-      "lastName": "Group Member",
-      "enabled": true,
-      "attributes": {
-          "siret": "13002526500013"
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "password-e2e.team-member"
-        }
-      ],
-      "realmRoles": ["user"]
-    },
-        {
-      "username": "e2e.team-administrator",
-      "email": "e2e.team-administrator@example.com",
-      "firstName": "E2E",
-      "lastName": "Group Administrator",
-      "enabled": true,
-      "attributes": {
-          "siret": "13002526500013"
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "password-e2e.team-administrator"
-        }
-      ],
-      "realmRoles": ["user"]
-    },
-        {
-      "username": "e2e.team-owner",
-      "email": "e2e.team-owner@example.com",
-      "firstName": "E2E",
-      "lastName": "Group Owner",
-      "enabled": true,
-      "attributes": {
-          "siret": "13002526500013"
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "password-e2e.team-owner"
-        }
-      ],
-      "realmRoles": ["user"]
-    },
-    {
       "username": "e2e.mail-member",
       "email": "e2e.mail-member@example.com",
       "firstName": "E2E",
@@ -227,159 +177,6 @@
         {
           "type": "password",
           "value": "password-e2e.mail-owner"
-        }
-      ],
-      "realmRoles": ["user"]
-    },
-    {
-      "username": "e2e.team-member-mail-member",
-      "email": "e2e.team-member-mail-member@example.com",
-      "firstName": "E2E",
-      "lastName": "Group Member Mailbox Member",
-      "enabled": true,
-      "attributes": {
-          "siret": "13002526500013"
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "password-e2e.team-member-mail-member"
-        }
-      ],
-      "realmRoles": ["user"]
-    },
-    {
-      "username": "e2e.team-member-mail-administrator",
-      "email": "e2e.team-member-mail-administrator@example.com",
-      "firstName": "E2E",
-      "lastName": "Group Member Mailbox Administrator",
-      "enabled": true,
-      "attributes": {
-          "siret": "13002526500013"
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "password-e2e.team-member-mail-administrator"
-        }
-      ],
-      "realmRoles": ["user"]
-    },
-    {
-      "username": "e2e.team-member-mail-owner",
-      "email": "e2e.team-member-mail-owner@example.com",
-      "firstName": "E2E",
-      "lastName": "Group Member Mailbox Owner",
-      "enabled": true,
-      "attributes": {
-          "siret": "13002526500013"
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "password-e2e.team-member-mail-owner"
-        }
-      ],
-      "realmRoles": ["user"]
-    },
-    {
-      "username": "e2e.team-administrator-mail-member",
-      "email": "e2e.team-administrator-mail-member@example.com",
-      "firstName": "E2E",
-      "lastName": "Group Administrator Mailbox Member",
-      "enabled": true,
-      "attributes": {
-          "siret": "13002526500013"
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "password-e2e.team-administrator-mail-member"
-        }
-      ],
-      "realmRoles": ["user"]
-    },
-    {
-      "username": "e2e.team-administrator-mail-administrator",
-      "email": "e2e.team-administrator-mail-administrator@example.com",
-      "firstName": "E2E",
-      "lastName": "Group Administrator Mailbox Administrator",
-      "enabled": true,
-      "attributes": {
-          "siret": "13002526500013"
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "password-e2e.team-administrator-mail-administrator"
-        }
-      ],
-      "realmRoles": ["user"]
-    },
-    {
-      "username": "e2e.team-administrator-mail-owner",
-      "email": "e2e.team-administrator-mail-owner@example.com",
-      "firstName": "E2E",
-      "lastName": "Group Administrator Mailbox Owner",
-      "enabled": true,
-      "attributes": {
-          "siret": "13002526500013"
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "password-e2e.team-administrator-mail-owner"
-        }
-      ],
-      "realmRoles": ["user"]
-    },
-    {
-      "username": "e2e.team-owner-mail-member",
-      "email": "e2e.team-owner-mail-member@example.com",
-      "firstName": "E2E",
-      "lastName": "Group Owner Mailbox Member",
-      "enabled": true,
-      "attributes": {
-          "siret": "13002526500013"
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "password-e2e.team-owner-mail-member"
-        }
-      ],
-      "realmRoles": ["user"]
-    },
-    {
-      "username": "e2e.team-owner-mail-administrator",
-      "email": "e2e.team-owner-mail-administrator@example.com",
-      "firstName": "E2E",
-      "lastName": "Group Owner Mailbox Administrator",
-      "enabled": true,
-      "attributes": {
-          "siret": "13002526500013"
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "password-e2e.team-owner-mail-administrator"
-        }
-      ],
-      "realmRoles": ["user"]
-    },
-    {
-      "username": "e2e.team-owner-mail-owner",
-      "email": "e2e.team-owner-mail-owner@example.com",
-      "firstName": "E2E",
-      "lastName": "Mailbox Owner",
-      "enabled": true,
-      "attributes": {
-          "siret": "13002526500013"
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "password-e2e.team-owner-mail-owner"
         }
       ],
       "realmRoles": ["user"]

@@ -11,6 +11,7 @@ and this project adheres to
 - ✨(oidc) allow to migrate the users to accounts
 - 🧱(helm) allow to add backend cronjobs
 - 🧱(frontend) update the nginx image
+- 🛂(domains) restrict domain creation to public servants
 
 ## [1.27.2] - 2026-11-23
 
