@@ -10,6 +10,7 @@ and this project adheres to
 
 - ✨(oidc) allow to migrate the users to accounts
 - 🧱(helm) allow to add backend cronjobs
+- 🧱(frontend) update the nginx image
 
 ## [1.27.2] - 2026-11-23
 

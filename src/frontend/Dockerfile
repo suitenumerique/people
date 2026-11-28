@@ -45,7 +45,7 @@ ENV NEXT_PUBLIC_API_ORIGIN=${API_ORIGIN}
 RUN yarn build
 
 # ---- Front-end image ----
-FROM nginxinc/nginx-unprivileged:alpine3.21 AS frontend-production
+FROM nginx/nginx-unprivileged:alpine3.24 AS frontend-production
 
 # Upgrade system packages to install security updates
 USER root
