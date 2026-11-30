@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.28.0] - 2026-11-30
+
 - ✨(oidc) allow to migrate the users to accounts
 - 🧱(helm) allow to add backend cronjobs
 - 🧱(frontend) update the nginx image
@@ -602,7 +604,8 @@ and this project adheres to
 - ✨(domains) create and manage domains on admin + API
 - ✨(domains) mailbox creation + link to email provisioning API
 
-[unreleased]: https://github.com/suitenumerique/people/compare/v1.27.2...main
+[unreleased]: https://github.com/suitenumerique/people/compare/v1.28.0...main
+[1.28.0]: https://github.com/suitenumerique/people/releases/v1.28.0
 [1.27.2]: https://github.com/suitenumerique/people/releases/v1.27.2
 [1.27.1]: https://github.com/suitenumerique/people/releases/v1.27.1
 [1.27.0]: https://github.com/suitenumerique/people/releases/v1.27.0
