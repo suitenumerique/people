@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lasuite-people\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 14:07+0000\n"
-"PO-Revision-Date: 2026-11-23 15:42\n"
+"POT-Creation-Date: 2026-11-30 12:36+0000\n"
+"PO-Revision-Date: 2026-11-30 12:37\n"
 "Last-Translator: \n"
 "Language-Team: French\n"
 "Language: fr_FR\n"
@@ -17,27 +17,27 @@ msgstr ""
 "X-Crowdin-File: backend.pot\n"
 "X-Crowdin-File-ID: 2\n"
 
-#: core/admin.py:41
+#: core/admin.py:42
 msgid "Personal info"
 msgstr "Informations personnelles"
 
-#: core/admin.py:52
+#: core/admin.py:54
 msgid "Permissions"
 msgstr "Permissions"
 
-#: core/admin.py:64
+#: core/admin.py:66
 msgid "Important dates"
 msgstr "Dates importantes"
 
-#: core/admin.py:103
+#: core/admin.py:106
 msgid "User"
 msgstr "Utilisateur"
 
-#: core/admin.py:125
+#: core/admin.py:128
 msgid "Run post creation plugins"
 msgstr "Exécuter les plugins de post-création"
 
-#: core/admin.py:133
+#: core/admin.py:136
 msgid "Post creation plugins have been run for the selected organizations."
 msgstr "Les plugins de post-création ont été exécutés pour les organisations sélectionnées."
 
@@ -45,19 +45,15 @@ msgstr "Les plugins de post-création ont été exécutés pour les organisation
 msgid "People core application"
 msgstr "Application cœur de People"
 
-#: core/authentication/backends.py:102
-msgid "Claims contained no recognizable user identification"
-msgstr "Les claims ne contiennent aucune identification reconnaissable pour l'organisation"
-
-#: core/authentication/backends.py:122
+#: core/authentication/backends.py:132
 msgid "Claims contained no recognizable organization identification"
 msgstr "Les claims ne contiennent aucune identification reconnaissable pour l'organisation"
 
-#: core/authentication/backends.py:170 core/authentication/backends.py:172
+#: core/authentication/backends.py:186 core/authentication/backends.py:188
 msgid "Invalid authorization header."
 msgstr "En-tête d'autorisation invalide."
 
-#: core/authentication/backends.py:177
+#: core/authentication/backends.py:193
 msgid "Invalid api key."
 msgstr "Clé API invalide."
 
@@ -129,7 +125,7 @@ msgstr "contact"
 msgid "contacts"
 msgstr "contacts"
 
-#: core/models.py:240 core/models.py:357 core/models.py:503 core/models.py:660
+#: core/models.py:240 core/models.py:357 core/models.py:511 core/models.py:671
 #: mailbox_manager/models.py:58
 msgid "name"
 msgstr "nom"
@@ -162,7 +158,7 @@ msgstr "métadonnées"
 msgid "A JSON object containing the organization metadata"
 msgstr "Un objet JSON contenant les métadonnées de l'organisation"
 
-#: core/models.py:390 core/models.py:528
+#: core/models.py:390 core/models.py:536
 msgid "active"
 msgstr "actif"
 
@@ -190,79 +186,87 @@ msgstr "sub"
 msgid "Required. 255 characters or fewer. Letters, numbers, and @/./+/-/_ characters only."
 msgstr "Obligatoire. 255 caractères ou moins. Lettres, chiffres et caractères @/./+/-/_ seulement."
 
-#: core/models.py:502 mailbox_manager/models.py:384
+#: core/models.py:504
+msgid "issuer"
+msgstr ""
+
+#: core/models.py:505
+msgid "The OIDC provider which issued the sub."
+msgstr ""
+
+#: core/models.py:510 mailbox_manager/models.py:384
 msgid "email address"
 msgstr "adresse email"
 
-#: core/models.py:508
+#: core/models.py:516
 msgid "language"
 msgstr "langue"
 
-#: core/models.py:509
+#: core/models.py:517
 msgid "The language in which the user wants to see the interface."
 msgstr "La langue dans laquelle l'utilisateur veut voir l'interface."
 
-#: core/models.py:515
+#: core/models.py:523
 msgid "The timezone in which the user wants to see times."
 msgstr "Le fuseau horaire dans lequel l'utilisateur souhaite voir les heures."
 
-#: core/models.py:518
+#: core/models.py:526
 msgid "device"
 msgstr "appareil"
 
-#: core/models.py:520
+#: core/models.py:528
 msgid "Whether the user is a device or a real user."
 msgstr "Si l'utilisateur est un appareil ou un utilisateur réel."
 
-#: core/models.py:523
+#: core/models.py:531
 msgid "staff status"
 msgstr "statut d'équipe"
 
-#: core/models.py:525
+#: core/models.py:533
 msgid "Whether the user can log into this admin site."
 msgstr "Si l'utilisateur peut se connecter à ce site d'administration."
 
-#: core/models.py:531
+#: core/models.py:539
 msgid "Whether this user should be treated as active. Unselect this instead of deleting accounts."
 msgstr "Si cet utilisateur doit être traité comme actif. Désélectionnez ceci au lieu de supprimer des comptes."
 
-#: core/models.py:550
+#: core/models.py:561
 msgid "user"
 msgstr "utilisateur"
 
-#: core/models.py:551
+#: core/models.py:562
 msgid "users"
 msgstr "utilisateurs"
 
-#: core/models.py:637
+#: core/models.py:648
 msgid "Organization/user relation"
 msgstr "Relation organisation/utilisateur"
 
-#: core/models.py:638
+#: core/models.py:649
 msgid "Organization/user relations"
 msgstr "Relations organisation/utilisateur"
 
-#: core/models.py:643
+#: core/models.py:654
 msgid "This user is already in this organization."
 msgstr "Cet utilisateur est déjà dans cette organisation."
 
-#: core/models.py:662
+#: core/models.py:673
 msgid "api key"
 msgstr "Clé d'API"
 
-#: core/models.py:667
+#: core/models.py:678
 msgid "allowed scopes"
 msgstr "périmètres autorisés"
 
-#: core/models.py:668
+#: core/models.py:679
 msgid "Allowed scopes for this service"
 msgstr "Périmètres d'application autorisés pour ce service"
 
-#: core/models.py:673
+#: core/models.py:684
 msgid "Account service"
 msgstr "Compte de service"
 
-#: core/models.py:674
+#: core/models.py:685
 msgid "Account services"
 msgstr "Comptes de service"
 
