@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+🐛(oidc) fix updates can_register_domains upon user return
+
 ## [1.28.0] - 2026-11-30
 
 - ✨(oidc) allow to migrate the users to accounts
