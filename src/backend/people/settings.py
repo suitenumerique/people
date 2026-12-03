@@ -437,7 +437,7 @@ class Base(Configuration):
         {}, environ_name="OIDC_AUTH_REQUEST_EXTRA_PARAMS", environ_prefix=None
     )
     OIDC_RP_SCOPES = values.Value(
-        "openid email", environ_name="OIDC_RP_SCOPES", environ_prefix=None
+        "openid email proconnect", environ_name="OIDC_RP_SCOPES", environ_prefix=None
     )
     LOGIN_REDIRECT_URL = values.Value(
         None, environ_name="LOGIN_REDIRECT_URL", environ_prefix=None
@@ -493,7 +493,11 @@ class Base(Configuration):
         environ_name="OIDC_USERINFO_FULLNAME_FIELDS",
         environ_prefix=None,
     )
-    OIDC_DOMAIN_CREATION_CLAIMS = {"proconnect:roles": "agent_public"}
+    OIDC_DOMAINS_CREATION_CLAIMS = values.DictValue(
+        default={"proconnect:roles": "agent_public"},
+        environ_name="OIDC_DOMAINS_CREATION_CLAIMS",
+        environ_prefix=None,
+    )
     OIDC_ORGANIZATION_REGISTRATION_ID_FIELD = values.Value(
         default=None,
         environ_name="OIDC_ORGANIZATION_REGISTRATION_ID_FIELD",

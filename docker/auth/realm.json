@@ -199,9 +199,15 @@
         "description": "${role_default-roles}",
         "composite": true,
         "composites": {
-          "realm": ["offline_access", "uma_authorization"],
+          "realm": [
+            "offline_access",
+            "uma_authorization"
+          ],
           "client": {
-            "account": ["view-profile", "manage-account"]
+            "account": [
+              "view-profile",
+              "manage-account"
+            ]
           }
         },
         "clientRole": false,
@@ -212,6 +218,14 @@
         "id": "8733db03-278a-45ad-a25e-c167fbd95b5a",
         "name": "offline_access",
         "description": "${role_offline-access}",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "ccf4fd40-4286-474d-854a-4714282a8bec",
+        "attributes": {}
+      },
+      {
+        "id": "7ce629a8-af0b-43dd-96a1-084c54f58d15",
+        "name": "user",
         "composite": false,
         "clientRole": false,
         "containerId": "ccf4fd40-4286-474d-854a-4714282a8bec",
@@ -302,10 +316,10 @@
                 "query-users",
                 "manage-users",
                 "view-clients",
-                "view-users",
                 "manage-events",
-                "view-realm",
+                "view-users",
                 "query-realms",
+                "view-realm",
                 "query-groups",
                 "manage-realm",
                 "query-clients"
@@ -350,7 +364,9 @@
           "composite": true,
           "composites": {
             "client": {
-              "realm-management": ["query-clients"]
+              "realm-management": [
+                "query-clients"
+              ]
             }
           },
           "clientRole": true,
@@ -373,7 +389,10 @@
           "composite": true,
           "composites": {
             "client": {
-              "realm-management": ["query-users", "query-groups"]
+              "realm-management": [
+                "query-users",
+                "query-groups"
+              ]
             }
           },
           "clientRole": true,
@@ -449,7 +468,9 @@
           "composite": true,
           "composites": {
             "client": {
-              "account": ["view-consent"]
+              "account": [
+                "view-consent"
+              ]
             }
           },
           "clientRole": true,
@@ -481,7 +502,9 @@
           "composite": true,
           "composites": {
             "client": {
-              "account": ["manage-account-links"]
+              "account": [
+                "manage-account-links"
+              ]
             }
           },
           "clientRole": true,
@@ -536,7 +559,9 @@
     "clientRole": false,
     "containerId": "ccf4fd40-4286-474d-854a-4714282a8bec"
   },
-  "requiredCredentials": ["password"],
+  "requiredCredentials": [
+    "password"
+  ],
   "otpPolicyType": "totp",
   "otpPolicyAlgorithm": "HmacSHA1",
   "otpPolicyInitialCounter": 0,
@@ -544,9 +569,14 @@
   "otpPolicyLookAheadWindow": 1,
   "otpPolicyPeriod": 30,
   "otpPolicyCodeReusable": false,
-  "otpSupportedApplications": ["totpAppGoogleName", "totpAppFreeOTPName"],
+  "otpSupportedApplications": [
+    "totpAppFreeOTPName",
+    "totpAppGoogleName"
+  ],
   "webAuthnPolicyRpEntityName": "keycloak",
-  "webAuthnPolicySignatureAlgorithms": ["ES256"],
+  "webAuthnPolicySignatureAlgorithms": [
+    "ES256"
+  ],
   "webAuthnPolicyRpId": "",
   "webAuthnPolicyAttestationConveyancePreference": "not specified",
   "webAuthnPolicyAuthenticatorAttachment": "not specified",
@@ -556,7 +586,9 @@
   "webAuthnPolicyAvoidSameAuthenticatorRegister": false,
   "webAuthnPolicyAcceptableAaguids": [],
   "webAuthnPolicyPasswordlessRpEntityName": "keycloak",
-  "webAuthnPolicyPasswordlessSignatureAlgorithms": ["ES256"],
+  "webAuthnPolicyPasswordlessSignatureAlgorithms": [
+    "ES256"
+  ],
   "webAuthnPolicyPasswordlessRpId": "",
   "webAuthnPolicyPasswordlessAttestationConveyancePreference": "not specified",
   "webAuthnPolicyPasswordlessAuthenticatorAttachment": "not specified",
@@ -577,13 +609,22 @@
       "roles": [
         "offline_access"
       ]
+    },
+    {
+      "clientScope": "proconnect:roles",
+      "roles": [
+        "user"
+      ]
     }
   ],
   "clientScopeMappings": {
     "account": [
       {
         "client": "account-console",
-        "roles": ["manage-account", "view-groups"]
+        "roles": [
+          "manage-account",
+          "view-groups"
+        ]
       }
     ]
   },
@@ -598,7 +639,9 @@
       "enabled": true,
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
-      "redirectUris": ["/realms/people/account/*"],
+      "redirectUris": [
+        "/realms/people/account/*"
+      ],
       "webOrigins": [],
       "notBefore": 0,
       "bearerOnly": false,
@@ -624,6 +667,7 @@
         "email"
       ],
       "optionalClientScopes": [
+        "proconnect:roles",
         "address",
         "phone",
         "offline_access",
@@ -640,7 +684,9 @@
       "enabled": true,
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
-      "redirectUris": ["/realms/people/account/*"],
+      "redirectUris": [
+        "/realms/people/account/*"
+      ],
       "webOrigins": [],
       "notBefore": 0,
       "bearerOnly": false,
@@ -677,6 +723,7 @@
         "email"
       ],
       "optionalClientScopes": [
+        "proconnect:roles",
         "address",
         "phone",
         "offline_access",
@@ -717,6 +764,7 @@
         "email"
       ],
       "optionalClientScopes": [
+        "proconnect:roles",
         "address",
         "phone",
         "offline_access",
@@ -757,6 +805,7 @@
         "email"
       ],
       "optionalClientScopes": [
+        "proconnect:roles",
         "address",
         "phone",
         "offline_access",
@@ -780,13 +829,13 @@
         "http://localhost:8070/*",
         "http://localhost:8071/*",
         "http://localhost:3200/*",
-        "http://localhost:8088/*",
-        "http://localhost:3000/*"
+        "http://localhost:3000/*",
+        "http://localhost:8088/*"
       ],
       "webOrigins": [
         "http://localhost:3200",
-        "http://localhost:8088",
         "http://localhost:8070",
+        "http://localhost:8088",
         "http://localhost:3000"
       ],
       "notBefore": 0,
@@ -821,6 +870,19 @@
       "authenticationFlowBindingOverrides": {},
       "fullScopeAllowed": true,
       "nodeReRegistrationTimeout": -1,
+      "protocolMappers": [
+        {
+          "id": "d8aa18d1-7c65-4464-93e4-92101287c98f",
+          "name": "proconnect:roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-claims-param-token-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ],
       "defaultClientScopes": [
         "web-origins",
         "acr",
@@ -830,6 +892,7 @@
         "email"
       ],
       "optionalClientScopes": [
+        "proconnect:roles",
         "address",
         "phone",
         "offline_access",
@@ -870,6 +933,7 @@
         "email"
       ],
       "optionalClientScopes": [
+        "proconnect:roles",
         "address",
         "phone",
         "offline_access",
@@ -886,8 +950,12 @@
       "enabled": true,
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
-      "redirectUris": ["/admin/people/console/*"],
-      "webOrigins": ["+"],
+      "redirectUris": [
+        "/admin/people/console/*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
       "notBefore": 0,
       "bearerOnly": false,
       "consentRequired": false,
@@ -930,6 +998,7 @@
         "email"
       ],
       "optionalClientScopes": [
+        "proconnect:roles",
         "address",
         "phone",
         "offline_access",
@@ -1006,8 +1075,8 @@
           "consentRequired": false,
           "config": {
             "aggregate.attrs": "false",
-            "userinfo.token.claim": "true",
             "multivalued": "false",
+            "userinfo.token.claim": "true",
             "user.attribute": "siret",
             "id.token.claim": "true",
             "access.token.claim": "true",
@@ -1101,6 +1170,35 @@
             "user.attribute.region": "region",
             "access.token.claim": "true",
             "user.attribute.locality": "locality"
+          }
+        }
+      ]
+    },
+    {
+      "id": "14dbdfdd-b589-4454-9135-955a2c9499e9",
+      "name": "proconnect:roles",
+      "description": "roles from OIDC",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false",
+        "gui.order": ""
+      },
+      "protocolMappers": [
+        {
+          "id": "172d9727-c97d-4c5b-ba37-19d577605aa1",
+          "name": "proconnect:roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "aggregate.attrs": "false",
+            "userinfo.token.claim": "true",
+            "multivalued": "true",
+            "user.attribute": "proconnect:roles",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "proconnect:roles"
           }
         }
       ]
@@ -1483,7 +1581,8 @@
     "roles",
     "web-origins",
     "acr",
-    "siret"
+    "siret",
+    "proconnect:roles"
   ],
   "defaultOptionalClientScopes": [
     "offline_access",
@@ -1502,7 +1601,9 @@
   },
   "smtpServer": {},
   "eventsEnabled": false,
-  "eventsListeners": ["jboss-logging"],
+  "eventsListeners": [
+    "jboss-logging"
+  ],
   "enabledEventTypes": [],
   "adminEventsEnabled": false,
   "adminEventsDetailsEnabled": false,
@@ -1525,7 +1626,9 @@
         "subType": "anonymous",
         "subComponents": {},
         "config": {
-          "allow-default-scopes": ["true"]
+          "allow-default-scopes": [
+            "true"
+          ]
         }
       },
       {
@@ -1535,7 +1638,9 @@
         "subType": "anonymous",
         "subComponents": {},
         "config": {
-          "max-clients": ["200"]
+          "max-clients": [
+            "200"
+          ]
         }
       },
       {
@@ -1545,7 +1650,9 @@
         "subType": "authenticated",
         "subComponents": {},
         "config": {
-          "allow-default-scopes": ["true"]
+          "allow-default-scopes": [
+            "true"
+          ]
         }
       },
       {
@@ -1556,14 +1663,14 @@
         "subComponents": {},
         "config": {
           "allowed-protocol-mapper-types": [
-            "saml-role-list-mapper",
-            "oidc-usermodel-attribute-mapper",
-            "saml-user-attribute-mapper",
-            "saml-user-property-mapper",
             "oidc-sha256-pairwise-sub-mapper",
             "oidc-full-name-mapper",
-            "oidc-address-mapper",
-            "oidc-usermodel-property-mapper"
+            "oidc-usermodel-attribute-mapper",
+            "saml-role-list-mapper",
+            "oidc-usermodel-property-mapper",
+            "saml-user-property-mapper",
+            "saml-user-attribute-mapper",
+            "oidc-address-mapper"
           ]
         }
       },
@@ -1583,14 +1690,14 @@
         "subComponents": {},
         "config": {
           "allowed-protocol-mapper-types": [
-            "saml-user-property-mapper",
-            "saml-user-attribute-mapper",
-            "oidc-address-mapper",
-            "oidc-sha256-pairwise-sub-mapper",
             "oidc-usermodel-property-mapper",
+            "oidc-sha256-pairwise-sub-mapper",
+            "saml-user-property-mapper",
             "oidc-full-name-mapper",
+            "oidc-usermodel-attribute-mapper",
+            "saml-user-attribute-mapper",
             "saml-role-list-mapper",
-            "oidc-usermodel-attribute-mapper"
+            "oidc-address-mapper"
           ]
         }
       },
@@ -1601,8 +1708,12 @@
         "subType": "anonymous",
         "subComponents": {},
         "config": {
-          "host-sending-registration-request-must-match": ["true"],
-          "client-uris-must-match": ["true"]
+          "host-sending-registration-request-must-match": [
+            "true"
+          ],
+          "client-uris-must-match": [
+            "true"
+          ]
         }
       }
     ],
@@ -1621,7 +1732,9 @@
         "providerId": "aes-generated",
         "subComponents": {},
         "config": {
-          "priority": ["100"]
+          "priority": [
+            "100"
+          ]
         }
       },
       {
@@ -1630,8 +1743,12 @@
         "providerId": "hmac-generated",
         "subComponents": {},
         "config": {
-          "priority": ["100"],
-          "algorithm": ["HS256"]
+          "priority": [
+            "100"
+          ],
+          "algorithm": [
+            "HS256"
+          ]
         }
       },
       {
@@ -1640,8 +1757,12 @@
         "providerId": "rsa-enc-generated",
         "subComponents": {},
         "config": {
-          "priority": ["100"],
-          "algorithm": ["RSA-OAEP"]
+          "priority": [
+            "100"
+          ],
+          "algorithm": [
+            "RSA-OAEP"
+          ]
         }
       },
       {
@@ -1650,7 +1771,9 @@
         "providerId": "rsa-generated",
         "subComponents": {},
         "config": {
-          "priority": ["100"]
+          "priority": [
+            "100"
+          ]
         }
       }
     ]
@@ -2366,8 +2489,8 @@
     "cibaExpiresIn": "120",
     "cibaAuthRequestedUserHint": "login_hint",
     "oauth2DeviceCodeLifespan": "600",
-    "oauth2DevicePollingInterval": "5",
     "clientOfflineSessionMaxLifespan": "0",
+    "oauth2DevicePollingInterval": "5",
     "clientSessionIdleTimeout": "0",
     "parRequestUriLifespan": "60",
     "clientSessionMaxLifespan": "0",
