@@ -47,11 +47,8 @@ class OIDCAuthenticationBackend(LaSuiteOIDCAuthenticationBackend):
             )
 
         extra_claims["can_register_domains"] = False
-        if settings.OIDC_DOMAIN_CREATION_CLAIMS:
-            verified_claims = [
-                ok_value in str(user_info.get(key))
-                for key, ok_value in settings.OIDC_DOMAIN_CREATION_CLAIMS.items()
-            ]
+        if required_claims := settings.OIDC_DOMAINS_CREATION_CLAIMS:
+            verified_claims = [(ok_value in str(user_info.get(key))) for key, ok_value in required_claims.items()]
             extra_claims["can_register_domains"] = set(verified_claims) == {True}
         return extra_claims
 
@@ -101,11 +98,6 @@ class OIDCAuthenticationBackend(LaSuiteOIDCAuthenticationBackend):
                 logger.info(
                     "User %s updated with organization %s", user.pk, organization
                 )
-
-    def update_user_if_needed(self, user, claims):
-        """Force 'can_register_domains' field everytime."""
-        user.can_register_domains = claims.get("can_register_domains")
-        super().update_user_if_needed(user, claims)
 
     def create_user(self, claims):
         """Return a newly created User instance."""
@@ -158,6 +150,34 @@ class OIDCAuthenticationBackend(LaSuiteOIDCAuthenticationBackend):
         )
 
         return user
+
+    def _should_update_claim(self, user, key, claims):
+        """Tell whether the user field `key` must take the value of the claim."""
+        if not hasattr(user, key):
+            return False
+        # The issuer is only stored with the sub it issued. A user matched by
+        # email keeps its former sub when the sub is immutable: the issuer of
+        # the new sub would mislabel it, and migrate_users_to_accounts, which
+        # leaves out the users of accounts, would then never send it. A mutable
+        # sub is already set here: it comes before the issuer, the last claim.
+        if key == self.OIDC_USER_ISSUER_FIELD and getattr(user, self.OIDC_USER_SUB_FIELD) != claims.get(
+            self.OIDC_USER_SUB_FIELD
+        ):
+            return False
+
+        claim_value = claims.get(key)
+        if claim_value is None or claim_value == getattr(user, key):
+            return False
+        if key == self.OIDC_USER_SUB_FIELD and getattr(user, key) and self.OIDC_USER_SUB_FIELD_IMMUTABLE:
+            logger.warning(
+                "Attempt to change immutable field '%s' for user %s: %s -> %s",
+                key,
+                user.pk,
+                getattr(user, key),
+                claim_value,
+            )
+            return False
+        return True
 
 
 class AccountServiceAuthentication(BaseAuthentication):
