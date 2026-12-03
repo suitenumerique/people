@@ -17,6 +17,15 @@ pytestmark = pytest.mark.django_db
 User = get_user_model()
 
 
+class NoRandomUpdateUserFactory(factories.UserFactory):
+    """
+    Some fields are verified upon connection, adding 2 queries per field when updated
+    We set these fields such as to prevent variations when testing num_queries
+    """
+
+    can_register_domains = False
+
+
 def test_authentication_getter_existing_user_no_email(
     django_assert_num_queries, monkeypatch
 ):
@@ -25,10 +34,12 @@ def test_authentication_getter_existing_user_no_email(
     """
 
     klass = OIDCAuthenticationBackend()
-    user = factories.UserFactory()
+    user = NoRandomUpdateUserFactory()
 
     def get_userinfo_mocked(*args):
-        return {"sub": user.sub}
+        return {
+            "sub": user.sub,
+        }
 
     monkeypatch.setattr(OIDCAuthenticationBackend, "get_userinfo", get_userinfo_mocked)
 
@@ -48,7 +59,7 @@ def test_authentication_getter_existing_user_with_email(
     """
     klass = OIDCAuthenticationBackend()
 
-    user = factories.UserFactory(name="John Doe", with_organization=True)
+    user = NoRandomUpdateUserFactory(name="John Doe", with_organization=True)
 
     def get_userinfo_mocked(*args):
         return {
@@ -85,7 +96,7 @@ def test_authentication_getter_existing_user_change_fields(
     It should update the email or name fields on the user when they change.
     """
     klass = OIDCAuthenticationBackend()
-    user = factories.UserFactory(
+    user = NoRandomUpdateUserFactory(
         name="John Doe", email="john.doe@example.com", with_organization=True
     )
 
@@ -118,7 +129,7 @@ def test_authentication_getter_existing_user_keep_fields(
     Falsy values in claim should not update the user's fields.
     """
     klass = OIDCAuthenticationBackend()
-    user = factories.UserFactory(
+    user = NoRandomUpdateUserFactory(
         name="John Doe", email="john.doe@example.com", with_organization=True
     )
 
@@ -153,7 +164,7 @@ def test_authentication_getter_existing_user_via_email(
     """
 
     klass = OIDCAuthenticationBackend()
-    db_user = factories.UserFactory(with_organization=True)
+    db_user = NoRandomUpdateUserFactory(with_organization=True)
 
     def get_userinfo_mocked(*args):
         return {"sub": "123", "email": db_user.email}
@@ -178,7 +189,7 @@ def test_authentication_getter_existing_user_no_fallback_to_email(
     """
 
     klass = OIDCAuthenticationBackend()
-    db_user = factories.UserFactory()
+    db_user = NoRandomUpdateUserFactory()
 
     # Set the setting to False
     settings.OIDC_FALLBACK_TO_EMAIL_FOR_IDENTIFICATION = False
@@ -271,7 +282,7 @@ def test_authentication_getter_new_user_with_issuer(monkeypatch):
 def test_authentication_getter_existing_user_with_issuer(monkeypatch):
     """The issuer of the ID token should be stored on an existing user."""
     klass = OIDCAuthenticationBackend()
-    user = factories.UserFactory(with_organization=True)
+    user = NoRandomUpdateUserFactory(with_organization=True)
 
     def get_userinfo_mocked(*args):
         return {"sub": user.sub, "email": user.email}
@@ -327,7 +338,7 @@ def test_authentication_getter_existing_disabled_user_via_sub(
     """
 
     klass = OIDCAuthenticationBackend()
-    db_user = factories.UserFactory(name="John Doe", is_active=False)
+    db_user = NoRandomUpdateUserFactory(name="John Doe", is_active=False)
 
     def get_userinfo_mocked(*args):
         return {
@@ -357,7 +368,7 @@ def test_authentication_getter_existing_disabled_user_via_email(
     """
 
     klass = OIDCAuthenticationBackend()
-    db_user = factories.UserFactory(name="John Doe", is_active=False)
+    db_user = NoRandomUpdateUserFactory(name="John Doe", is_active=False)
 
     def get_userinfo_mocked(*args):
         return {
@@ -500,7 +511,7 @@ def test_authentication_getter_existing_user_via_email_update_organization(
     """
 
     klass = OIDCAuthenticationBackend()
-    db_user = factories.UserFactory(name="John Doe", email="toto@my-domain.com")
+    db_user = NoRandomUpdateUserFactory(name="John Doe", email="toto@my-domain.com")
 
     def get_userinfo_mocked(*args):
         return {
@@ -536,7 +547,7 @@ def test_authentication_getter_existing_user_with_registration_id(
     settings.OIDC_ORGANIZATION_REGISTRATION_ID_FIELD = "registration_number"
 
     klass = OIDCAuthenticationBackend()
-    _existing_user = factories.UserFactory(
+    _existing_user = NoRandomUpdateUserFactory(
         sub="123",
         name="John Doe",
         email="people@example.com",
@@ -643,7 +654,7 @@ def test_signup_proconnectroles_siret_on_new_user(monkeypatch):
 def test_signin_stores_updated_claims_on_returning_user(monkeypatch):
     """Public servant field is updated upon user returning."""
     klass = OIDCAuthenticationBackend()
-    user = factories.UserFactory(can_register_domains=True)
+    user = NoRandomUpdateUserFactory(can_register_domains=True)
 
     def get_userinfo_mocked(*args):
         return {

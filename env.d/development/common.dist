@@ -26,7 +26,7 @@ OIDC_OP_USER_ENDPOINT=http://nginx:8083/realms/people/protocol/openid-connect/us
 OIDC_RP_CLIENT_ID=people
 OIDC_RP_CLIENT_SECRET=ThisIsAnExampleKeyForDevPurposeOnly
 OIDC_RP_SIGN_ALGO=RS256
-OIDC_RP_SCOPES="openid email proconnect"
+OIDC_RP_SCOPES="openid email proconnect:roles"
 
 LOGIN_REDIRECT_URL=http://localhost:3000
 LOGIN_REDIRECT_URL_FAILURE=http://localhost:3000
@@ -70,3 +70,5 @@ MbyqKyC6DAzv4jEEhHaN7oY=
 # INTEROP
 WEBMAIL_URL = "https://webmail.fr"
 MAIL_PROVISIONING_API_CREDENTIALS="bGFfcmVnaWU6cGFzc3dvcmQ=" # Dev and test key for dimail interop
+
+OIDC_DOMAINS_CREATION_CLAIMS = {"proconnect:roles": "agent_public"}
