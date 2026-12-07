@@ -21,26 +21,6 @@ logger = get_task_logger(__name__)
 def setup_periodic_tasks(sender: Celery, **kwargs):
     """Setup periodic tasks."""
     sender.add_periodic_task(
-        crontab(hour="1", minute="00"),
-        fetch_domains_status_task.s(
-            status=enums.MailDomainStatusChoices.ACTION_REQUIRED
-        ),
-        name="fetch_action_required_domains_every_night",
-        serializer="json",
-    )
-    sender.add_periodic_task(
-        crontab(hour="1", minute="20"),
-        fetch_domains_status_task.s(status=enums.MailDomainStatusChoices.FAILED),
-        name="fetch_failed_domains_every_night",
-        serializer="json",
-    )
-    sender.add_periodic_task(
-        crontab(hour="1", minute="40", day_of_week="1"),
-        fetch_domains_status_task.s(status=enums.MailDomainStatusChoices.ENABLED),
-        name="fetch_enabled_domains_every_monday_night",
-        serializer="json",
-    )
-    sender.add_periodic_task(
         crontab(hour="2", minute="00"),
         import_missing_dimail_mailboxes.s(),
         name="import mailboxes from dimail every night",
