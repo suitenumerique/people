@@ -22,8 +22,8 @@ def setup_periodic_tasks(sender: Celery, **kwargs):
     """Setup periodic tasks."""
     sender.add_periodic_task(
         crontab(hour="2", minute="00"),
-        import_missing_dimail_mailboxes.s(),
-        name="import mailboxes from dimail every night",
+        import_missing_dimail_objects.s(),
+        name="import missing mailboxes and aliases from dimail every night",
         serializer="json",
     )
 
@@ -51,7 +51,7 @@ def fetch_domains_status_task(status: str):
 
 
 @celery_app.task
-def import_missing_dimail_mailboxes():
+def import_missing_dimail_objects():
     """Celery task to import missing mailboxes from dimail."""
     client = DimailAPIClient()
 
@@ -59,3 +59,4 @@ def import_missing_dimail_mailboxes():
         status=enums.MailDomainStatusChoices.ENABLED
     ):
         client.import_mailboxes(domain)
+        client.import_aliases(domain)
