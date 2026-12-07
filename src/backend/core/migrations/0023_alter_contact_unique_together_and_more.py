@@ -6,7 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0020_remove_invitation_email_and_team_unique_together_and_more'),
+        ('core', '0022_user_can_register_domains'),
     ]
 
     operations = [

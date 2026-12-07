@@ -24,13 +24,50 @@ erDiagram
 
   User {
     UUID id PK
-    Contact profile_contact
     string language
     string timezone
     boolean is_device
     boolean is_staff
     boolean is_active
+    boolean can_register_domains
     DateTime created_at
     DateTime updated_at
   }
+
+  MailDomain {
+    UUID id PK
+    string name
+    Organisation organisation
+    string slug
+    string status
+    json support_email
+    json last_check_details
+  }
+
+  MailDomainAccess {
+    User user
+    Domain domain
+    string role
+  }
+
+  Mailbox {
+    string first_name
+    string last_name
+    string local_part
+    Domain domain
+    string secondary_email
+    string status
+  }
+
+  Alias {
+    string local_part
+    string destination
+    Domain domain
+  }
+
+  %% Relations
+  User ||--o{ MailDomainAccess : "has"
+  MailDomain ||--o{ MailDomainAccess : ""
+  MailDomain ||--o{ Mailbox : ""
+  MailDomain ||--o{ Alias : ""
 ```
