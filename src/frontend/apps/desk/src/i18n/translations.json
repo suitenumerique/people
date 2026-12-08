@@ -78,6 +78,7 @@
       "Domain data fetched successfully": "Les données de domaine ont été récupérées avec succès",
       "Domain error, contact an administrator": "Erreur de domaine, contactez un administrateur",
       "Domain pending validation by an administrator": "Domaine en attente de validation par un administrateur",
+      "Domain registration is limited to public servants. If you work in a public organization, contact ProConnect support.": "L'enregistrement de domaine est limité aux agents publics. Si vous travaillez pour une organisation publique, contactez le support ProConnect.",
       "Domains": "Domaines",
       "Domains of the organization": "Domaines de l'organisation",
       "E-mail:": "E-mail :",
