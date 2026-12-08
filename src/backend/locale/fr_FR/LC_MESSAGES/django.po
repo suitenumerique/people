@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lasuite-people\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 12:36+0000\n"
-"PO-Revision-Date: 2026-11-30 12:37\n"
+"POT-Creation-Date: 2026-12-08 13:12+0000\n"
+"PO-Revision-Date: 2026-12-08 16:42\n"
 "Last-Translator: \n"
 "Language-Team: French\n"
 "Language: fr_FR\n"
@@ -45,15 +45,15 @@ msgstr "Les plugins de post-création ont été exécutés pour les organisation
 msgid "People core application"
 msgstr "Application cœur de People"
 
-#: core/authentication/backends.py:132
+#: core/authentication/backends.py:127
 msgid "Claims contained no recognizable organization identification"
 msgstr "Les claims ne contiennent aucune identification reconnaissable pour l'organisation"
 
-#: core/authentication/backends.py:186 core/authentication/backends.py:188
+#: core/authentication/backends.py:213 core/authentication/backends.py:215
 msgid "Invalid authorization header."
 msgstr "En-tête d'autorisation invalide."
 
-#: core/authentication/backends.py:193
+#: core/authentication/backends.py:220
 msgid "Invalid api key."
 msgstr "Clé API invalide."
 
@@ -188,11 +188,11 @@ msgstr "Obligatoire. 255 caractères ou moins. Lettres, chiffres et caractères 
 
 #: core/models.py:504
 msgid "issuer"
-msgstr ""
+msgstr "émetteur"
 
 #: core/models.py:505
 msgid "The OIDC provider which issued the sub."
-msgstr ""
+msgstr "Le fournisseur OIDC qui a émis le sous-."
 
 #: core/models.py:510 mailbox_manager/models.py:384
 msgid "email address"
