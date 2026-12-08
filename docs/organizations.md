@@ -25,5 +25,4 @@ When a user logs in:
 ### Organization UI
 
 A new interface can be created to allow users to see all members of an organization. 
-This could be used along with the contacts.
 

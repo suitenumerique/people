@@ -15,7 +15,6 @@ from rest_framework.exceptions import AuthenticationFailed
 
 from core.models import (
     AccountService,
-    Contact,
     Organization,
 )
 
@@ -138,18 +137,6 @@ class OIDCAuthenticationBackend(LaSuiteOIDCAuthenticationBackend):
                 "organization": organization,
                 "can_register_domains": can_register_domains,
             }
-        )
-
-        # Initiate the user's profile
-        Contact.objects.create(
-            owner=user,
-            user=user,
-            full_name=name or email,
-            data={
-                "emails": [
-                    {"type": "Work", "value": email},
-                ],
-            },
         )
 
         return user
