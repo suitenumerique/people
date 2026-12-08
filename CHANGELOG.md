@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.28.1] - 2026-12-08
+
 🐛(oidc) fix updates can_register_domains upon user return
 
 ## [1.28.0] - 2026-11-30
@@ -606,7 +608,8 @@ and this project adheres to
 - ✨(domains) create and manage domains on admin + API
 - ✨(domains) mailbox creation + link to email provisioning API
 
-[unreleased]: https://github.com/suitenumerique/people/compare/v1.28.0...main
+[unreleased]: https://github.com/suitenumerique/people/compare/v1.28.1...main
+[1.28.1]: https://github.com/suitenumerique/people/releases/v1.28.1
 [1.28.0]: https://github.com/suitenumerique/people/releases/v1.28.0
 [1.27.2]: https://github.com/suitenumerique/people/releases/v1.27.2
 [1.27.1]: https://github.com/suitenumerique/people/releases/v1.27.1

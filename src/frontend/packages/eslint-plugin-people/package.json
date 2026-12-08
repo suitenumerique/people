@@ -1,6 +1,6 @@
 {
   "name": "eslint-plugin-people",
-  "version": "1.28.0",
+  "version": "1.28.1",
   "license": "MIT",
   "main": "index.js",
   "keywords": [
