@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+- ➕(dimail) add dimail client
+
 ## [1.28.1] - 2026-12-08
 
 🐛(oidc) fix updates can_register_domains upon user return
