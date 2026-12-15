@@ -86,11 +86,7 @@ test.describe('Mail domains', () => {
       });
 
       await page.goto('/');
-      // The user is a team administrator, so they land on the team page
-      // This allows to prevent the redirection to the mail domains page
-      // to make the '/api/v1.0/mail-domains/?page=1&ordering=created_at'
-      // query at login, which will be cached and not called afterward in tests.
-      await keyCloakSignIn(page, browserName, 'team-administrator-mail-member');
+      await keyCloakSignIn(page, browserName, 'mail-member');
 
       await expect(page).toHaveURL(/mail-domains\//);
       await expect(page.getByText('Domains of the organization')).toBeVisible();
@@ -110,11 +106,7 @@ test.describe('Mail domains', () => {
       });
 
       await page.goto('/');
-      // The user is a team administrator, so they land on the team page
-      // This allows to prevent the redirection to the mail domains page
-      // to make the '/api/v1.0/mail-domains/?page=1&ordering=created_at'
-      // query at login, which will be cached and not called afterward in tests.
-      await keyCloakSignIn(page, browserName, 'team-administrator-mail-member');
+      await keyCloakSignIn(page, browserName, 'mail-member');
 
       await expect(page).toHaveURL(/mail-domains\//);
       await expect(page.getByText('Domains of the organization')).toBeVisible();
