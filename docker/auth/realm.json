@@ -171,7 +171,8 @@
       "lastName": "Mailbox Owner",
       "enabled": true,
       "attributes": {
-          "siret": "13002526500013"
+          "siret": "13002526500013",
+          "proconnect:roles": ["agent_public", "agent_public_etat"]
       },
       "credentials": [
         {
