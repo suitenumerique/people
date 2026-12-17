@@ -64,7 +64,6 @@ export interface Invitation {
   id: string;
   created_at: string;
   email: string;
-  team: 0;
   role: Role;
   issuer: User['id'];
   is_expired: boolean;

@@ -185,7 +185,7 @@ def create_demo(stdout):  # pylint: disable=too-many-branches too-many-statement
                 mailbox_models.MailDomainAccess(
                     domain=domain,
                     user_id=random.choice(users_ids),
-                    role=models.RoleChoices.OWNER,
+                    role=MailDomainRoleChoices.OWNER,
                 )
             )
 
@@ -229,7 +229,7 @@ def create_demo(stdout):  # pylint: disable=too-many-branches too-many-statement
         # ⚠️ Warning: this users also need to be created in the keycloak
         # realm.json AND the OIDC setting to fallback on user email
         # should be set to True, because we don't pilot the sub.
-        for role in models.RoleChoices.values:
+        for role in MailDomainRoleChoices.values:
             domain_user = models.User(
                 sub=uuid4(),
                 email=f"e2e.mail-{role}@example.com",

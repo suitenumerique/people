@@ -2,10 +2,7 @@
 
 ## Purpose
 
-The initial `Organization` model allows to regroup `User` and `Team` under a same object.
-
-While the purpose was purely technical in the first place, few features emerged afterward.
-
+The `Organization` model allows to filter users by organization, instead of showing all users when looking to add a manager to your domain.
 
 ## Link with the `User` model
 

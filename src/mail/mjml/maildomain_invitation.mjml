@@ -30,14 +30,7 @@
             <strong>{% trans "What is La Régie?" %}</strong>
           </mj-text>
           <mj-text>
-          {% trans "La Régie is the administration center of la Suite, where you can manage users, groups and domains. You will be able to:" %}
-          <ul>
-            <li>{% trans "create work groups,"%}</li>
-            <li>{% trans "invite new members,"%}</li>
-            <li>{% trans "manage mail domains,"%}</li>
-            <li>{% trans "create new mail accounts,"%}</li>
-            <li>{% trans "etc."%}</li>
-          </ul>
+          {% trans "La Régie is the administration center of la Suite, where you can register your domain and manage mailboxes for your colleagues." %}
           </mj-text>
           <mj-text>
             {% trans "Welcome aboard!" %}
