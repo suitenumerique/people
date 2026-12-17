@@ -66,7 +66,7 @@ class MailDomainViewSet(
             validated_data={
                 "user": self.request.user,
                 "domain": domain,
-                "role": str(core_models.RoleChoices.OWNER),
+                "role": str(models.MailDomainRoleChoices.OWNER),
             }
         )
 

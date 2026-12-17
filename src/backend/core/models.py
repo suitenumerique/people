@@ -61,14 +61,6 @@ def get_organization_metadata_schema() -> Optional[dict]:
     return organization_metadata_schema
 
 
-class RoleChoices(models.TextChoices):  # pylint: disable=too-many-ancestors
-    """Defines the possible roles a user can have in a team."""
-
-    MEMBER = "member", _("Member")
-    ADMIN = "administrator", _("Administrator")
-    OWNER = "owner", _("Owner")
-
-
 class OrganizationRoleChoices(models.TextChoices):  # pylint: disable=too-many-ancestors
     """
     Defines the possible roles a user can have in an organization.
@@ -338,12 +330,7 @@ class OrganizationAccessManager(models.Manager):
 
 class Organization(BaseModel):
     """
-    Organization model used to regroup the (now obsolete) Teams.
-
-    Each User have an Organization, which corresponds actually to a default organization
-    because a user can belong to a Team from another organization.
-    Each Team have an Organization, which is the Organization from the User who created
-    the Team.
+    Organization model used to regroup users.
 
     Organization is managed automatically, the User should never choose their Organization.
     When creating a User, you must use the `get_or_create` method from the

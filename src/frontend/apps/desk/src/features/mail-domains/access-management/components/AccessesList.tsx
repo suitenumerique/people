@@ -42,7 +42,6 @@ const defaultOrderingMapping: Record<string, string> = {
  * @param {SortModelItem} sortModel The sorting model item containing field and sort direction.
  * @param {Record<string, string>} mapping The mapping object to map field names.
  * @returns {string} The formatted sorting string.
- * @todo same as team members grid
  */
 function formatSortModel(
   sortModel: SortModelItem,
@@ -56,7 +55,6 @@ function formatSortModel(
 /**
  * @param mailDomain
  * @param currentRole
- * @todo same as team members grid
  */
 export const AccessesList = ({
   mailDomain,

@@ -2,25 +2,13 @@
 
 from django.urls import path
 
-from .views import (
+from debug.views import (
     DebugViewMaildomainInvitationHtml,
     DebugViewMaildomainInvitationTxt,
     DebugViewNewMailboxHtml,
-    DebugViewTeamInvitationHtml,
-    DebugViewTeamInvitationTxt,
 )
 
 urlpatterns = [
-    path(
-        "__debug__/mail/team_invitation_html",
-        DebugViewTeamInvitationHtml.as_view(),
-        name="debug.mail.team_invitation_html",
-    ),
-    path(
-        "__debug__/mail/team_invitation_txt",
-        DebugViewTeamInvitationTxt.as_view(),
-        name="debug.mail.team_invitation_txt",
-    ),
     path(
         "__debug__/mail/new_mailbox_html",
         DebugViewNewMailboxHtml.as_view(),
