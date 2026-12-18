@@ -7,7 +7,7 @@ from django.contrib.auth.hashers import make_password
 from django.core import exceptions as django_exceptions
 from django.shortcuts import get_object_or_404
 
-from requests.exceptions import HTTPError
+from httpx import HTTPError
 from rest_framework import exceptions, serializers
 
 from core.api.client.serializers import UserSerializer

@@ -35,7 +35,7 @@ class Command(BaseCommand):
             old_status = domain.status
             try:
                 client.fetch_domain_status(domain)
-            except requests.exceptions.HTTPError as err:
+            except httpx.HTTPError as err:
                 self.stdout.write(
                     self.style.ERROR(
                         f"Fetch failed for {domain.name} with message: '{err}'"
