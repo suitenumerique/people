@@ -53,6 +53,7 @@ dependencies = [
     "factory_boy==3.3.3",
     "flower==2.2.0",
     "gunicorn==27.0.1",
+    "httpx2>=2.18.1",
     "jaraco.context>=6.1.0",
     "joserfc==1.8.0",
     "jsonschema==4.26.0",
