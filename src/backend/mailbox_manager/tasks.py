@@ -39,7 +39,7 @@ def fetch_domains_status_task(status: str):
         time.sleep(settings.MAIL_CHECK_DOMAIN_INTERVAL)
         try:
             client.fetch_domain_status(domain)
-        except requests.exceptions.HTTPError as err:
+        except httpx.HTTPError as err:
             logger.exception(
                 "Failed to fetch status for domain %s: %s", domain.name, err
             )

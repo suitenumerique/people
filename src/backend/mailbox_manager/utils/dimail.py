@@ -58,7 +58,7 @@ class DimailAPIClient:
                 timeout=self.API_TIMEOUT,
                 allow_redirects=True,
             )
-        except requests.exceptions.ConnectionError as error:
+        except httpx.ConnectionError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -103,7 +103,7 @@ class DimailAPIClient:
                 timeout=self.API_TIMEOUT,
                 allow_redirects=True,
             )
-        except requests.exceptions.ConnectionError as error:
+        except httpx.ConnectionError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -143,7 +143,7 @@ class DimailAPIClient:
                 timeout=self.API_TIMEOUT,
                 allow_redirects=True,
             )
-        except requests.exceptions.ConnectionError as error:
+        except httpx.ConnectionError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -180,7 +180,7 @@ class DimailAPIClient:
                     timeout=self.API_TIMEOUT,
                     allow_redirects=True,
                 )
-            except requests.exceptions.ConnectionError as error:
+            except httpx.ConnectionError as error:
                 logger.exception(
                     "Connection error while trying to reach %s.",
                     self.API_URL,
@@ -214,7 +214,7 @@ class DimailAPIClient:
                 timeout=self.API_TIMEOUT,
                 allow_redirects=True,
             )
-        except requests.exceptions.ConnectionError as error:
+        except httpx.ConnectionError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -255,7 +255,7 @@ class DimailAPIClient:
                 timeout=self.API_TIMEOUT,
                 allow_redirects=True,
             )
-        except requests.exceptions.ConnectionError as error:
+        except httpx.ConnectionError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -290,7 +290,7 @@ class DimailAPIClient:
         except json.decoder.JSONDecodeError:
             error_content = response.content.decode(response.encoding)
 
-        raise requests.exceptions.HTTPError(
+        raise httpx.HTTPError(
             f"[DIMAIL] unexpected error: {response.status_code} {error_content}"
         )
 
@@ -399,7 +399,7 @@ class DimailAPIClient:
                 timeout=self.API_TIMEOUT,
                 allow_redirects=True,
             )
-        except requests.exceptions.ConnectionError as error:
+        except httpx.ConnectionError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -423,7 +423,7 @@ class DimailAPIClient:
                 timeout=self.API_TIMEOUT,
                 allow_redirects=True,
             )
-        except requests.exceptions.ConnectionError as error:
+        except httpx.ConnectionError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -539,7 +539,7 @@ class DimailAPIClient:
         ):
             try:
                 response = self.create_mailbox(mailbox)
-            except requests.exceptions.HTTPError:
+            except httpx.HTTPError:
                 failed_mailboxes.append(str(mailbox))
             else:
                 mailbox.status = enums.MailDomainStatusChoices.ENABLED
@@ -570,7 +570,7 @@ class DimailAPIClient:
                 timeout=self.API_TIMEOUT,
                 allow_redirects=True,
             )
-        except requests.exceptions.ConnectionError as error:
+        except httpx.ConnectionError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -678,7 +678,7 @@ class DimailAPIClient:
                 timeout=self.API_TIMEOUT,
                 allow_redirects=True,
             )
-        except requests.exceptions.ConnectionError as error:
+        except httpx.ConnectionError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -729,7 +729,7 @@ class DimailAPIClient:
                 timeout=self.API_TIMEOUT,
                 allow_redirects=True,
             )
-        except requests.exceptions.ConnectionError as error:
+        except httpx.ConnectionError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -772,7 +772,7 @@ class DimailAPIClient:
                 timeout=self.API_TIMEOUT,
                 allow_redirects=True,
             )
-        except requests.exceptions.ConnectionError as error:
+        except httpx.ConnectionError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -826,7 +826,7 @@ class DimailAPIClient:
                 timeout=self.API_TIMEOUT,
                 allow_redirects=True,
             )
-        except requests.exceptions.ConnectionError as error:
+        except httpx.ConnectionError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -875,7 +875,7 @@ class DimailAPIClient:
                 timeout=self.API_TIMEOUT,
                 allow_redirects=True,
             )
-        except requests.exceptions.ConnectionError as error:
+        except httpx.ConnectionError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -897,7 +897,7 @@ class DimailAPIClient:
                 timeout=self.API_TIMEOUT,
                 allow_redirects=True,
             )
-        except requests.exceptions.ConnectionError as error:
+        except httpx.ConnectionError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,

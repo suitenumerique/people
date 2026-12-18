@@ -8,7 +8,7 @@ import re
 
 import pytest
 import responses
-from requests.exceptions import HTTPError
+from httpx import HTTPError
 from rest_framework import status
 from rest_framework.test import APIClient
 
