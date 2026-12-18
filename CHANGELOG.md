@@ -9,6 +9,7 @@ and this project adheres to
 ## [Unreleased]
 
 - ⬆️(dependencies) bump eslint to 9.39.5
+- 🐛(front) fix alias count and default sort
 
 ## [1.28.1] - 2026-12-08
 
