@@ -24,6 +24,15 @@ interface AliasesListViewProps {
   querySearch: string;
 }
 
+type SortModelItem = {
+  field: string;
+  sort: 'asc' | 'desc' | null;
+};
+
+function formatSortModel(sortModel: SortModelItem) {
+  return sortModel.sort === 'desc' ? `-${sortModel.field}` : sortModel.field;
+}
+
 export function AliasesListView({
   mailDomain,
   querySearch,
@@ -37,10 +46,14 @@ export function AliasesListView({
   const [sortModel, setSortModel] = useState<SortModel>([
     {
       field: 'local_part',
-      sort: 'desc',
+      sort: 'asc',
     },
   ]);
 
+  const ordering =
+    sortModel[0]?.field === 'local_part'
+      ? formatSortModel(sortModel[0])
+      : undefined;
   const {
     data,
     isLoading,
@@ -50,6 +63,7 @@ export function AliasesListView({
     isFetchingNextPage,
   } = useAliasesInfinite({
     mailDomainSlug: mailDomain.slug,
+    ordering,
   }) as {
     data: InfiniteData<MailDomainAliasesResponse, number> | undefined;
     isLoading: boolean;
