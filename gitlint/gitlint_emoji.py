@@ -5,8 +5,9 @@ Gitlint extra rule to validate that the message title is of the form
 from __future__ import unicode_literals
 
 import re
+import httpx2
 
-import requests
+import httpx2
 
 from gitlint.rules import CommitMessageTitle, LineRule, RuleViolation
 
@@ -27,7 +28,7 @@ class GitmojiTitle(LineRule):
         Download the list possible gitmojis from the project's GitHub repository and check that
         title contains one of them.
         """
-        gitmojis = requests.get(
+        gitmojis = httpx2.get(
             "https://raw.githubusercontent.com/carloscuesta/gitmoji/master/packages/gitmojis/src/gitmojis.json"
         ).json()["gitmojis"]
         emojis = [item["emoji"] for item in gitmojis]

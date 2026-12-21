@@ -16,26 +16,21 @@ from django.template.loader import render_to_string
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import override
 
-import requests
+import httpx2
 from rest_framework import status
-from urllib3.util import Retry
 
 from mailbox_manager import enums, models
 
 logger = getLogger(__name__)
 
-adapter = requests.adapters.HTTPAdapter(
-    max_retries=Retry(
-        total=4,
-        backoff_factor=0.1,
-        status_forcelist=[500, 502],
-        allowed_methods=["PATCH"],
-    )
-)
+transport = httpx2.HTTPTransport(retries=4)
 
-session = requests.Session()
-session.mount("http://", adapter)
-session.mount("https://", adapter)
+session = httpx2.Client(
+    mounts={
+        "http://": transport,
+        "https://": transport,
+    },
+)
 
 
 class DimailAPIClient:
@@ -52,13 +47,13 @@ class DimailAPIClient:
         """
 
         try:
-            response = requests.get(
-                f"{self.API_URL}/token/",
+            response = httpx2.get(
+                url=f"{self.API_URL}/token/",
                 headers={"Authorization": f"Basic {self.API_CREDENTIALS}"},
                 timeout=self.API_TIMEOUT,
-                allow_redirects=True,
+                follow_redirects=True,
             )
-        except httpx.ConnectionError as error:
+        except httpx2.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -99,11 +94,10 @@ class DimailAPIClient:
                 f"{self.API_URL}/domains/",
                 json=payload,
                 headers={"Authorization": f"Basic {self.API_CREDENTIALS}"},
-                verify=True,
                 timeout=self.API_TIMEOUT,
-                allow_redirects=True,
+                follow_redirects=True,
             )
-        except httpx.ConnectionError as error:
+        except httpx2.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -139,11 +133,10 @@ class DimailAPIClient:
                 f"{self.API_URL}/domains/{mailbox.domain.name}/mailboxes/{mailbox.local_part}",
                 json=payload,
                 headers=headers,
-                verify=True,
                 timeout=self.API_TIMEOUT,
-                allow_redirects=True,
+                follow_redirects=True,
             )
-        except httpx.ConnectionError as error:
+        except httpx2.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -173,14 +166,13 @@ class DimailAPIClient:
         if response.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR:
             try:
                 address = session.get(
-                    f"{self.API_URL}/domains/{mailbox.domain.name}/address/{mailbox.local_part}/",
-                    json=payload,
+                    url=f"{self.API_URL}/domains/{mailbox.domain.name}/address/{mailbox.local_part}/",
+                    params=payload,
                     headers=headers,
-                    verify=True,
                     timeout=self.API_TIMEOUT,
-                    allow_redirects=True,
+                    follow_redirects=True,
                 )
-            except httpx.ConnectionError as error:
+            except httpx2.ConnectError as error:
                 logger.exception(
                     "Connection error while trying to reach %s.",
                     self.API_URL,
@@ -210,11 +202,10 @@ class DimailAPIClient:
                 f"{self.API_URL}/users/",
                 headers={"Authorization": f"Basic {self.API_CREDENTIALS}"},
                 json=payload,
-                verify=True,
                 timeout=self.API_TIMEOUT,
-                allow_redirects=True,
+                follow_redirects=True,
             )
-        except httpx.ConnectionError as error:
+        except httpx2.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -251,11 +242,10 @@ class DimailAPIClient:
                 f"{self.API_URL}/allows/",
                 headers={"Authorization": f"Basic {self.API_CREDENTIALS}"},
                 json=payload,
-                verify=True,
                 timeout=self.API_TIMEOUT,
-                allow_redirects=True,
+                follow_redirects=True,
             )
-        except httpx.ConnectionError as error:
+        except httpx2.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -290,8 +280,8 @@ class DimailAPIClient:
         except json.decoder.JSONDecodeError:
             error_content = response.content.decode(response.encoding)
 
-        raise httpx.HTTPError(
-            f"[DIMAIL] unexpected error: {response.status_code} {error_content}"
+        raise httpx2.HTTPError(
+            message=f"[DIMAIL] unexpected error: {response.status_code} {error_content}",
         )
 
     def notify_mailbox_creation(self, recipient, mailbox_data, issuer=None):
@@ -395,11 +385,10 @@ class DimailAPIClient:
                 f"{self.API_URL}/domains/{mailbox.domain.name}/mailboxes/{mailbox.local_part}/code",
                 json={"expires_in": 3600, "maxuse": 3},
                 headers=self._get_headers(),
-                verify=True,
                 timeout=self.API_TIMEOUT,
-                allow_redirects=True,
+                follow_redirects=True,
             )
-        except httpx.ConnectionError as error:
+        except httpx2.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -407,7 +396,9 @@ class DimailAPIClient:
             )
             raise error
 
-        response.raise_for_status()
+        if response.status_code != status.HTTP_200_OK:
+            return self._raise_exception_for_unexpected_response(response)
+
         return response.json()["code"]
 
     def import_mailboxes(self, domain):
@@ -419,11 +410,10 @@ class DimailAPIClient:
             response = session.get(
                 f"{self.API_URL}/v2/domains/{domain.name}/mailboxes/",
                 headers=self._get_headers(),
-                verify=True,
                 timeout=self.API_TIMEOUT,
-                allow_redirects=True,
+                follow_redirects=True,
             )
-        except httpx.ConnectionError as error:
+        except httpx2.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -491,9 +481,8 @@ class DimailAPIClient:
             f"{self.API_URL}/domains/{mailbox.domain.name}/mailboxes/{mailbox.local_part}",
             json={"active": "no"},
             headers=self._get_headers(),
-            verify=True,
             timeout=self.API_TIMEOUT,
-            allow_redirects=True,
+            follow_redirects=True,
         )
         if response.status_code == status.HTTP_200_OK:
             logger.info(
@@ -516,9 +505,8 @@ class DimailAPIClient:
                 "displayName": f"{mailbox.first_name} {mailbox.last_name}",
             },
             headers=self._get_headers(),
-            verify=True,
             timeout=self.API_TIMEOUT,
-            allow_redirects=True,
+            follow_redirects=True,
         )
         if response.status_code == status.HTTP_200_OK:
             logger.info(
@@ -539,7 +527,7 @@ class DimailAPIClient:
         ):
             try:
                 response = self.create_mailbox(mailbox)
-            except httpx.HTTPError:
+            except httpx2.HTTPError:
                 failed_mailboxes.append(str(mailbox))
             else:
                 mailbox.status = enums.MailDomainStatusChoices.ENABLED
@@ -566,11 +554,10 @@ class DimailAPIClient:
             response = session.get(
                 f"{self.API_URL}/domains/{domain.name}/check",
                 headers={"Authorization": f"Basic {self.API_CREDENTIALS}"},
-                verify=True,
                 timeout=self.API_TIMEOUT,
-                allow_redirects=True,
+                follow_redirects=True,
             )
-        except httpx.ConnectionError as error:
+        except httpx2.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -588,9 +575,8 @@ class DimailAPIClient:
         response = session.get(
             f"{self.API_URL}/domains/{domain.name}/fix/",
             headers={"Authorization": f"Basic {self.API_CREDENTIALS}"},
-            verify=True,
             timeout=self.API_TIMEOUT,
-            allow_redirects=True,
+            follow_redirects=True,
         )
         if response.status_code == status.HTTP_200_OK:
             logger.info(
@@ -674,11 +660,10 @@ class DimailAPIClient:
             response = session.get(
                 f"{self.API_URL}/domains/{domain.name}/spec/",
                 headers={"Authorization": f"Basic {self.API_CREDENTIALS}"},
-                verify=True,
                 timeout=self.API_TIMEOUT,
-                allow_redirects=True,
+                follow_redirects=True,
             )
-        except httpx.ConnectionError as error:
+        except httpx2.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -725,11 +710,10 @@ class DimailAPIClient:
             response = session.post(
                 f"{self.API_URL}/domains/{mailbox.domain.name}/mailboxes/{mailbox.local_part}/reset_password/",
                 headers=self._get_headers(),
-                verify=True,
                 timeout=self.API_TIMEOUT,
-                allow_redirects=True,
+                follow_redirects=True,
             )
-        except httpx.ConnectionError as error:
+        except httpx2.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -768,11 +752,10 @@ class DimailAPIClient:
                 f"{self.API_URL}/domains/{alias.domain.name}/aliases/",
                 json=payload,
                 headers=headers,
-                verify=True,
                 timeout=self.API_TIMEOUT,
-                allow_redirects=True,
+                follow_redirects=True,
             )
-        except httpx.ConnectionError as error:
+        except httpx2.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -820,13 +803,11 @@ class DimailAPIClient:
         try:
             response = session.delete(
                 f"{self.API_URL}/domains/{alias.domain.name}/aliases/{alias.local_part}/{alias.destination}",
-                json={},
                 headers=headers,
-                verify=True,
                 timeout=self.API_TIMEOUT,
-                allow_redirects=True,
+                follow_redirects=True,
             )
-        except httpx.ConnectionError as error:
+        except httpx2.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
@@ -868,21 +849,18 @@ class DimailAPIClient:
 
         try:
             response = session.delete(
-                f"{self.API_URL}/domains/{domain_name}/aliases/{local_part}/all",
-                json={},
+                url=f"{self.API_URL}/domains/{domain_name}/aliases/{local_part}/all",
                 headers=self._get_headers(),
-                verify=True,
                 timeout=self.API_TIMEOUT,
-                allow_redirects=True,
+                follow_redirects=True,
             )
-        except httpx.ConnectionError as error:
+        except httpx2.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
                 exc_info=error,
             )
             raise error
-        # response.raise_for_status()
 
         return response
 
@@ -893,11 +871,10 @@ class DimailAPIClient:
             response = session.get(
                 f"{self.API_URL}/domains/{domain.name}/aliases/",
                 headers=self._get_headers(),
-                verify=True,
                 timeout=self.API_TIMEOUT,
-                allow_redirects=True,
+                follow_redirects=True,
             )
-        except httpx.ConnectionError as error:
+        except httpx2.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,

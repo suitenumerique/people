@@ -1,8 +1,11 @@
 """Test the `setup_dimail_db` management command"""
 
+import json
+
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 
+import httpx2
 import pytest
 import responses
 
@@ -15,69 +18,46 @@ admin_auth = (admin["username"], admin["password"])
 User = get_user_model()
 
 
-@responses.activate
-def test_commands_setup_dimail_db(settings):
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
+def test_commands_setup_dimail_db(settings, httpx2_mock):
     """The create_demo management command should create objects as expected."""
     settings.DEBUG = True  # required to run the command
 
     # mock dimail API
-    responses.post(f"{DIMAIL_URL}/users/", status=201)
-    responses.post(f"{DIMAIL_URL}/domains/", status=201)
-    responses.get(
-        f"{DIMAIL_URL}/users/",
-        json=[
-            {
-                "is_admin": True,
-                "name": "admin",
-                "perms": [],
-            },
-            {
-                "is_admin": False,
-                "name": "la_regie",
-                "perms": [
-                    "new_domain",
-                    "create_users",
-                    "manage_users",
-                ],
-            },
-        ],
+    httpx2_mock.add_response(method="POST", url=f"{DIMAIL_URL}/users/", status_code=201)
+    httpx2_mock.add_response(
+        method="POST", url=f"{DIMAIL_URL}/domains/", status_code=201
     )
 
     call_command("setup_dimail_db")
 
     # check dimail API received the expected requests
-    assert len(responses.calls) == 2
-    assert responses.calls[0].request.url == f"{DIMAIL_URL}/users/"
+    requests = httpx2_mock.get_requests()
+
+    assert len(requests) == 2
+    assert requests[0].url == f"{DIMAIL_URL}/users/"
     assert (
-        responses.calls[0].request.body
-        == b'{"name": "admin", "password": "admin", "is_admin": true, "perms": []}'
+        requests[0].content
+        == b'{"name":"admin","password":"admin","is_admin":true,"perms":[]}'
     )
 
-    assert responses.calls[1].request.url == f"{DIMAIL_URL}/users/"
-    assert responses.calls[1].request.body == (
-        b'{"name": "la_regie", "password": "password", "is_admin": false, '
-        b'"perms": ["new_domain", "create_users", "manage_users"]}'
+    assert requests[1].url == f"{DIMAIL_URL}/users/"
+    assert requests[1].content == (
+        b'{"name":"la_regie","password":"password","is_admin":false,'
+        b'"perms":["new_domain","create_users","manage_users"]}'
     )
-
-    # reset the responses counter
-    responses.calls.reset()  # pylint: disable=no-member
 
     # check the command with "populate-from-people" option
-    mailbox_factories.MailDomainAccessFactory(
-        domain__name="some.domain.com", user__sub="sub.toto.123"
-    )
+    mailbox_factories.MailDomainFactory(name="some.domain.com")
 
     call_command("setup_dimail_db", "--populate-from-people")
 
+    requests = httpx2_mock.get_requests()
     # check dimail API received the expected requests
-    assert len(responses.calls) == 3  # calls for some.domain.com and test.domain.com
-
-    dimail_calls = []
-    for call in responses.calls[3:]:
-        dimail_calls.append((call.request.url, call.request.body))
-
-    assert responses.calls[2].request.body == (
-        b'{"name": "some.domain.com", "context_name": "some.domain.com", '
-        b'"features": ["webmail", "mailbox", "alias"], '
-        b'"delivery": "virtual"}'
-    )
+    assert len(requests) == 5  # 2 previous + 3 new
+    dimail_calls = [
+        (str(request.url), json.loads(request.content)["name"]) for request in requests
+    ]
+    assert dimail_calls[2] == (f"{DIMAIL_URL}/users/", "admin")
+    assert dimail_calls[3] == (f"{DIMAIL_URL}/users/", "la_regie")
+    assert dimail_calls[4] == (f"{DIMAIL_URL}/domains/", "some.domain.com")

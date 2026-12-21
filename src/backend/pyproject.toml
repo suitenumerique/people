@@ -76,6 +76,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "drf-spectacular-sidecar==2026.10.1",
+    "httpx2-pytest>=2.0.0",
     "ipdb==0.13.13",
     "ipython==9.18.1",
     "jq==1.13.0",

@@ -6,6 +6,7 @@ from unittest import mock
 
 from django.conf import settings
 
+import httpx2
 import pytest
 import responses
 from rest_framework import status
@@ -111,8 +112,9 @@ def test_api_mailboxes__reset_password_no_secondary_email():
         enums.MailDomainRoleChoices.ADMIN,
     ],
 )
-@responses.activate
-def test_api_mailboxes__reset_password_admin_successful(role, dimail_token_ok):  # pylint: disable=W0613
+def test_api_mailboxes__reset_password_admin_successful(
+    role, dimail_token_ok, httpx2_mock
+):  # pylint: disable=W0613
     """Owner and admin users should be able to reset password on mailboxes.
     New password should be sent to secondary email."""
     mail_domain = factories.MailDomainEnabledFactory()
@@ -124,11 +126,11 @@ def test_api_mailboxes__reset_password_admin_successful(role, dimail_token_ok): 
     dimail_url = settings.MAIL_PROVISIONING_API_URL
 
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        f"{dimail_url}/domains/{mail_domain.name}/mailboxes/{mailbox.local_part}/reset_password/",
-        body=dimail.response_mailbox_created(str(mailbox)),
-        status=200,
+    httpx2_mock.add_response(
+        method="POST",
+        url=f"{dimail_url}/domains/{mail_domain.name}/mailboxes/{mailbox.local_part}/reset_password/",
+        json=dimail.response_mailbox_created(str(mailbox)),
+        status_code=200,
     )
     with mock.patch("django.core.mail.send_mail") as mock_send:
         response = client.post(
@@ -154,8 +156,7 @@ def test_api_mailboxes__reset_password_non_existing():
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
-@responses.activate
-def test_api_mailboxes__reset_password_connexion_failed(dimail_token_ok):  # pylint: disable=W0613
+def test_api_mailboxes__reset_password_connexion_failed(dimail_token_ok, httpx2_mock):  # pylint: disable=W0613
     """
     No mail is sent when password reset failed because of connexion error.
     """
@@ -170,13 +171,13 @@ def test_api_mailboxes__reset_password_connexion_failed(dimail_token_ok):  # pyl
 
     dimail_url = settings.MAIL_PROVISIONING_API_URL
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        f"{dimail_url}/domains/{mail_domain.name}/mailboxes/{mailbox.local_part}/reset_password/",
-        body=ConnectionError(),
+    httpx2_mock.add_exception(
+        httpx2.ConnectError("nope"),
+        method="POST",
+        url=f"{dimail_url}/domains/{mail_domain.name}/mailboxes/{mailbox.local_part}/reset_password/",
     )
 
-    with pytest.raises(ConnectionError):
+    with pytest.raises(httpx2.ConnectError):
         with mock.patch("django.core.mail.send_mail") as mock_send:
             client.post(
                 f"/api/v1.0/mail-domains/{mail_domain.slug}/mailboxes/{mailbox.pk}/reset_password/"

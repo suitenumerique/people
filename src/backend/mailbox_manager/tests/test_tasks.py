@@ -2,7 +2,6 @@
 Unit tests for mailbox manager tasks.
 """
 
-import json
 import re
 from unittest import mock
 
@@ -12,7 +11,6 @@ from django.template.loader import render_to_string
 from django.test import override_settings
 
 import pytest
-import responses
 
 from mailbox_manager import enums, factories, tasks
 
@@ -26,8 +24,8 @@ pytestmark = pytest.mark.django_db
 
 
 @override_settings(MAIL_CHECK_DOMAIN_INTERVAL=0)
-@responses.activate
-def test_fetch_domain_status_task_success():  # pylint: disable=too-many-locals
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
+def test_fetch_domain_status_task_success(httpx2_mock):  # pylint: disable=too-many-locals
     """Test fetch domain status from dimail task"""
 
     domain_enabled1 = factories.MailDomainEnabledFactory()
@@ -63,20 +61,18 @@ def test_fetch_domain_status_task_success():  # pylint: disable=too-many-locals
         (domain_failed, body_content_ok3),
     ]:
         # Mock dimail API with success response
-        responses.add(
-            responses.GET,
-            re.compile(rf".*/domains/{domain.name}/check"),
-            body=json.dumps(body_content),
-            status=200,
-            content_type="application/json",
+        httpx2_mock.add_response(
+            method="GET",
+            url=re.compile(rf".*/domains/{domain.name}/check"),
+            json=body_content,
+            status_code=200,
         )
     # domain_enabled2 is broken with internal error, we try to fix it
-    responses.add(
-        responses.GET,
-        re.compile(rf".*/domains/{domain_enabled2.name}/fix/"),
-        body=json.dumps(body_content_broken_internal),
-        status=200,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain_enabled2.name}/fix/"),
+        json=body_content_broken_internal,
+        status_code=200,
     )
     with mock.patch("django.core.mail.send_mail") as mock_send:
         tasks.fetch_domains_status_task(enums.MailDomainStatusChoices.ENABLED)
@@ -162,20 +158,18 @@ def test_fetch_domain_status_task_success():  # pylint: disable=too-many-locals
 
 
 @override_settings(MAIL_CHECK_DOMAIN_INTERVAL=0)
-@responses.activate
-def test_fetch_domains_status_error_handling(caplog):
+def test_fetch_domains_status_error_handling(caplog, httpx2_mock):
     """Test fetch domain status from dimail task with error"""
     caplog.set_level("ERROR")
 
     domain = factories.MailDomainEnabledFactory()
 
     # Mock dimail API with error response
-    responses.add(
-        responses.GET,
-        re.compile(rf".*/domains/{domain.name}/check"),
-        body=json.dumps({"error": "Internal Server Error"}),
-        status=500,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain.name}/check"),
+        json={"error": "Internal Server Error"},
+        status_code=500,
     )
 
     tasks.fetch_domains_status_task(enums.MailDomainStatusChoices.ENABLED)

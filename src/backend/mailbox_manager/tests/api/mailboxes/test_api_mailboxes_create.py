@@ -11,9 +11,9 @@ from unittest import mock
 
 from django.test.utils import override_settings
 
+import httpx2
 import pytest
 import responses
-from httpx import HTTPError
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -38,7 +38,6 @@ def test_api_mailboxes__create_anonymous_forbidden(mailbox_data):
     assert not models.Mailbox.objects.exists()
 
 
-@responses.activate
 def test_api_mailboxes__create_no_access_forbidden_not_found(mailbox_data):
     """Authenticated users should not be able to create mailbox
     without specific role on mail domain."""
@@ -106,9 +105,9 @@ def test_api_mailboxes__create_display_name_must_be_unique():
     assert models.Mailbox.objects.count() == 1
 
 
-@responses.activate
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
 def test_api_mailboxes__create_display_name_no_constraint_on_different_domains(
-    dimail_token_ok,
+    dimail_token_ok, httpx2_mock
 ):
     """Should still be allowed to user same display name on another domain"""
     existing_mailbox = factories.MailboxFactory()
@@ -122,14 +121,13 @@ def test_api_mailboxes__create_display_name_no_constraint_on_different_domains(
 
     # ensure response
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
-        body=dimail_responses.response_mailbox_created(
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
+        json=dimail_responses.response_mailbox_created(
             f"{new_mailbox_data['local_part']}@{access.domain.name}"
         ),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
 
     client = APIClient()
@@ -146,12 +144,14 @@ def test_api_mailboxes__create_display_name_no_constraint_on_different_domains(
     assert models.Mailbox.objects.count() == 2
 
 
-@responses.activate
 @pytest.mark.parametrize(
     "role",
     [enums.MailDomainRoleChoices.OWNER, enums.MailDomainRoleChoices.ADMIN],
 )
-def test_api_mailboxes__create_roles_success(role, dimail_token_ok, mailbox_data):
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
+def test_api_mailboxes__create_roles_success(
+    role, dimail_token_ok, mailbox_data, httpx2_mock
+):
     """Users with owner or admin role should be able to create mailbox on the mail domain."""
     mail_domain = factories.MailDomainEnabledFactory()
     access = factories.MailDomainAccessFactory(role=role, domain=mail_domain)
@@ -160,19 +160,18 @@ def test_api_mailboxes__create_roles_success(role, dimail_token_ok, mailbox_data
     client.force_login(access.user)
     # Ensure successful response using "responses":
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(
             rf".*/domains/{mail_domain.name}/mailboxes/{mailbox_data['local_part']}$"
         ),
-        body=dimail_responses.response_mailbox_created(
+        json=dimail_responses.response_mailbox_created(
             f"{mailbox_data['local_part']}@{mail_domain.name}"
         ),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
     dimail_responses.response_login_code_ok(
-        mail_domain.name, mailbox_data["local_part"]
+        mail_domain.name, mailbox_data["local_part"], httpx2_mock
     )
     response = client.post(
         f"/api/v1.0/mail-domains/{mail_domain.slug}/mailboxes/",
@@ -195,12 +194,12 @@ def test_api_mailboxes__create_roles_success(role, dimail_token_ok, mailbox_data
     }
 
 
-@responses.activate
 @pytest.mark.parametrize(
     "role",
     [enums.MailDomainRoleChoices.OWNER, enums.MailDomainRoleChoices.ADMIN],
 )
-def test_api_mailboxes__create_with_accent_success(role, dimail_token_ok):
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
+def test_api_mailboxes__create_with_accent_success(role, dimail_token_ok, httpx2_mock):
     """Users with proper abilities should be able to create mailbox on the mail domain with a
     first_name accentuated."""
     mail_domain = factories.MailDomainEnabledFactory()
@@ -215,16 +214,17 @@ def test_api_mailboxes__create_with_accent_success(role, dimail_token_ok):
 
     # Ensure successful response using "responses":
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{mail_domain.name}/mailboxes/"),
-        body=dimail_responses.response_mailbox_created(
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{mail_domain.name}/mailboxes/"),
+        json=dimail_responses.response_mailbox_created(
             f"{mailbox_values['local_part']}@{mail_domain.name}"
         ),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
-    dimail_responses.response_login_code_ok(mail_domain, mailbox_values["local_part"])
+    dimail_responses.response_login_code_ok(
+        mail_domain, mailbox_values["local_part"], httpx2_mock
+    )
     response = client.post(
         f"/api/v1.0/mail-domains/{mail_domain.slug}/mailboxes/",
         mailbox_values,
@@ -245,30 +245,30 @@ def test_api_mailboxes__create_with_accent_success(role, dimail_token_ok):
     }
 
 
-@responses.activate
-def test_api_mailboxes__create_lowercase(dimail_token_ok, mailbox_data):
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
+def test_api_mailboxes__create_lowercase(
+    client, dimail_token_ok, mailbox_data, httpx2_mock
+):
     """Should lowercase emails on creation."""
     access = factories.MailDomainAccessFactory(role=enums.MailDomainRoleChoices.ADMIN)
     mailbox_data["local_part"] = "WeiRdCaSe"
 
     # ensure response
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(
             rf".*/domains/{access.domain.name}/mailboxes/{mailbox_data['local_part'].lower()}"
         ),
-        body=dimail_responses.response_mailbox_created(
+        json=dimail_responses.response_mailbox_created(
             f"{mailbox_data['local_part']}@{access.domain.name}"
         ),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
 
     dimail_responses.response_login_code_ok(
-        access.domain, mailbox_data["local_part"].lower()
+        access.domain, mailbox_data["local_part"].lower(), httpx2_mock
     )
-    client = APIClient()
     client.force_login(access.user)
     response = client.post(
         f"/api/v1.0/mail-domains/{access.domain.slug}/mailboxes/",
@@ -305,12 +305,14 @@ def test_api_mailboxes__create_administrator_missing_fields():
     assert response.json() == {"local_part": ["This field is required."]}
 
 
-@responses.activate
 @pytest.mark.parametrize(
     "role",
     [enums.MailDomainRoleChoices.OWNER, enums.MailDomainRoleChoices.ADMIN],
 )
-def test_api_mailboxes__create_without_secondary_email(role, caplog, dimail_token_ok):
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
+def test_api_mailboxes__create_without_secondary_email(
+    role, caplog, dimail_token_ok, httpx2_mock
+):
     """
     Creating a new mailbox should not require a secondary email.
     We should be able to create a mailbox but not send any email notification.
@@ -325,14 +327,13 @@ def test_api_mailboxes__create_without_secondary_email(role, caplog, dimail_toke
     del mailbox_values["secondary_email"]
 
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{mail_domain.name}/mailboxes/"),
-        body=dimail_responses.response_mailbox_created(
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{mail_domain.name}/mailboxes/"),
+        json=dimail_responses.response_mailbox_created(
             f"{mailbox_values['local_part']}@{mail_domain.name}"
         ),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
     response = client.post(
         f"/api/v1.0/mail-domains/{mail_domain.slug}/mailboxes/",
@@ -341,15 +342,18 @@ def test_api_mailboxes__create_without_secondary_email(role, caplog, dimail_toke
     )
     assert response.status_code == status.HTTP_201_CREATED
     mailbox = models.Mailbox.objects.get()
+    assert len(caplog.records) == 6
     assert (
-        caplog.records[0].message
+        caplog.records[4].message
         == f"Email notification for {mailbox} creation not sent "
         "because no secondary email found"
     )
 
 
-@responses.activate
-def test_api_mailboxes__create_limited_claims(dimail_token_ok, mailbox_data):
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
+def test_api_mailboxes__create_limited_claims(
+    dimail_token_ok, mailbox_data, httpx2_mock
+):
     """Users without the "can_register_domains" OIDC claim can still create
     mailboxes when made administrators of a domain."""
     access = factories.MailDomainAccessFactory(
@@ -360,19 +364,18 @@ def test_api_mailboxes__create_limited_claims(dimail_token_ok, mailbox_data):
 
     # Responses
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(
             rf".*/domains/{access.domain.name}/mailboxes/{mailbox_data['local_part'].lower()}"
         ),
-        body=dimail_responses.response_mailbox_created(
+        json=dimail_responses.response_mailbox_created(
             f"{mailbox_data['local_part']}@{access.domain.name}"
         ),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
     dimail_responses.response_login_code_ok(
-        access.domain, mailbox_data["local_part"].lower()
+        access.domain, mailbox_data["local_part"].lower(), httpx2_mock
     )
 
     client = APIClient()
@@ -414,8 +417,7 @@ def test_api_mailboxes__cannot_create_on_disabled_domain(role, mailbox_data):
     ]
 
 
-@responses.activate
-def test_api_mailboxes__no_dimail_call_if_mailbox_creation_failed():
+def test_api_mailboxes__no_dimail_call_if_mailbox_creation_failed(httpx2_mock):
     """Duplication case fails on our side at creation step thanks to unique_together
     on Mailbox model and no dimail call should be made."""
     mail_domain = factories.MailDomainEnabledFactory()
@@ -429,24 +431,24 @@ def test_api_mailboxes__no_dimail_call_if_mailbox_creation_failed():
 
     # now we try to make the same mailbox
     mailbox_data = serializers.MailboxSerializer(mailbox).data
-    with responses.RequestsMock() as rsps:
-        # no call expected
 
-        response = client.post(
-            f"/api/v1.0/mail-domains/{access.domain.slug}/mailboxes/",
-            mailbox_data,
-            format="json",
-        )
-        # try to create duplicate mailbox but django validation does not agree
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-        # no new mailbox should be created
-        assert models.Mailbox.objects.count() == 1
-        # no dimail call should be made
-        assert len(rsps.calls) == 0
+    response = client.post(
+        f"/api/v1.0/mail-domains/{access.domain.slug}/mailboxes/",
+        mailbox_data,
+        format="json",
+    )
+    # try to create duplicate mailbox but django validation does not agree
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    # no new mailbox should be created
+    assert models.Mailbox.objects.count() == 1
+    # no dimail call should be made
+    assert len(httpx2_mock.get_requests()) == 0
 
 
-@responses.activate
-def test_api_mailboxes__same_local_part_on_different_domains(dimail_token_ok):
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
+def test_api_mailboxes__same_local_part_on_different_domains(
+    dimail_token_ok, httpx2_mock
+):
     """A domain admin should be able to create a mailbox with the same local part
     of another mailbox, on different domain."""
     # a mailbox exists on another domain
@@ -464,16 +466,17 @@ def test_api_mailboxes__same_local_part_on_different_domains(dimail_token_ok):
         factories.MailboxFactory.build(local_part=existing_mailbox.local_part)
     ).data
 
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
-        body=dimail_responses.response_mailbox_created(
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
+        json=dimail_responses.response_mailbox_created(
             f"{mailbox_values['local_part']}@{access.domain.name}"
         ),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
-    dimail_responses.response_login_code_ok(access.domain, existing_mailbox.local_part)
+    dimail_responses.response_login_code_ok(
+        access.domain, existing_mailbox.local_part, httpx2_mock
+    )
     response = client.post(
         f"/api/v1.0/mail-domains/{access.domain.slug}/mailboxes/",
         mailbox_values,
@@ -518,8 +521,10 @@ def test_api_mailboxes__create_pending_mailboxes(domain_status, mailbox_data):
     assert mailbox.status == "pending"
 
 
-@responses.activate
-def test_api_mailboxes__no_conflict_existing_alias_ok(mailbox_data, dimail_token_ok):
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
+def test_api_mailboxes__no_conflict_existing_alias_ok(
+    mailbox_data, dimail_token_ok, httpx2_mock
+):
     """Can create mailbox even if local_part is already used by an alias."""
     alias = factories.AliasFactory()
     access = factories.MailDomainAccessFactory(
@@ -529,15 +534,15 @@ def test_api_mailboxes__no_conflict_existing_alias_ok(mailbox_data, dimail_token
     client = APIClient()
     client.force_login(access.user)
 
-    responses.post(
-        re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
-        body=dimail_responses.response_mailbox_created(
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
+        json=dimail_responses.response_mailbox_created(
             f"{alias.local_part}@{access.domain.name}"
         ),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
-    dimail_responses.response_login_code_ok(alias.domain, alias.local_part)
+    dimail_responses.response_login_code_ok(alias.domain, alias.local_part, httpx2_mock)
 
     response = client.post(
         f"/api/v1.0/mail-domains/{access.domain.slug}/mailboxes/",
@@ -555,8 +560,9 @@ def test_api_mailboxes__no_conflict_existing_alias_ok(mailbox_data, dimail_token
 
 ### REACTING TO DIMAIL-API
 ### We mock dimail's responses to avoid testing dimail's container too
-@responses.activate
-def test_api_mailboxes__domain_viewer_provisioning_api_not_called(mailbox_data):
+def test_api_mailboxes__domain_viewer_provisioning_api_not_called(
+    mailbox_data, httpx2_mock
+):
     """
     Provisioning API should not be called if a domain viewer tries
     to create a mailbox on a domain they are not owner/admin of.
@@ -569,22 +575,19 @@ def test_api_mailboxes__domain_viewer_provisioning_api_not_called(mailbox_data):
 
     client = APIClient()
     client.force_login(access.user)
-    # We add no simulated response in RequestsMock
-    # because we expected no "outside" calls to be made
+    # We add no simulated response to httpx2_mock
+    # because we expected our API to block request before calling dimail
     response = client.post(
         f"/api/v1.0/mail-domains/{access.domain.slug}/mailboxes/",
         mailbox_data,
         format="json",
     )
-    # No exception raised by RequestsMock means no call was sent
-    # our API blocked the request before sending it
     assert response.status_code == status.HTTP_403_FORBIDDEN
 
 
-@responses.activate
 @mock.patch.object(Logger, "error")
 def test_api_mailboxes__async_dimail_unauthorized(
-    mock_error, dimail_token_ok, mailbox_data
+    mock_error, dimail_token_ok, mailbox_data, httpx2_mock
 ):
     """
     Dimail should raise an error if token has been successfully granted
@@ -600,13 +603,12 @@ def test_api_mailboxes__async_dimail_unauthorized(
     client.force_login(access.user)
     # Ensure successful response using "responses":
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(
             rf".*/domains/{access.domain.name}/mailboxes/{mailbox_data['local_part']}"
         ),
-        status=status.HTTP_403_FORBIDDEN,
-        content_type="application/json",
+        status_code=status.HTTP_403_FORBIDDEN,
     )
 
     response = client.post(
@@ -623,13 +625,13 @@ def test_api_mailboxes__async_dimail_unauthorized(
     )
 
 
-@responses.activate
 @pytest.mark.parametrize(
     "role",
     [enums.MailDomainRoleChoices.ADMIN, enums.MailDomainRoleChoices.OWNER],
 )
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
 def test_api_mailboxes__domain_owner_or_admin_successful_creation_and_provisioning(
-    dimail_token_ok, role, mailbox_data
+    dimail_token_ok, role, mailbox_data, httpx2_mock
 ):
     """
     Domain owner/admin should be able to create mailboxes.
@@ -642,16 +644,17 @@ def test_api_mailboxes__domain_owner_or_admin_successful_creation_and_provisioni
     client.force_login(access.user)
     # Ensure successful response using "responses":
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
-        body=dimail_responses.response_mailbox_created(
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
+        json=dimail_responses.response_mailbox_created(
             f"{mailbox_data['local_part']}@{access.domain.name}"
         ),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
-    dimail_responses.response_login_code_ok(access.domain, mailbox_data["local_part"])
+    dimail_responses.response_login_code_ok(
+        access.domain, mailbox_data["local_part"], httpx2_mock
+    )
     response = client.post(
         f"/api/v1.0/mail-domains/{access.domain.slug}/mailboxes/",
         mailbox_data,
@@ -659,7 +662,7 @@ def test_api_mailboxes__domain_owner_or_admin_successful_creation_and_provisioni
     )
 
     # Checks payload sent to email-provisioning API
-    payload = json.loads(responses.calls[1].request.body)
+    payload = json.loads(httpx2_mock.get_requests()[1].content)
     assert payload == {
         "displayName": f"{mailbox_data['first_name']} {mailbox_data['last_name']}",
         "givenName": mailbox_data["first_name"],
@@ -683,13 +686,13 @@ def test_api_mailboxes__domain_owner_or_admin_successful_creation_and_provisioni
     assert mailbox.secondary_email == mailbox_data["secondary_email"]
 
 
-@responses.activate
 @pytest.mark.parametrize(
     "role",
     [enums.MailDomainRoleChoices.ADMIN, enums.MailDomainRoleChoices.OWNER],
 )
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
 def test_api_mailboxes__domain_owner_or_admin_successful_creation_sets_password(
-    role, mailbox_data, dimail_token_ok
+    role, mailbox_data, dimail_token_ok, httpx2_mock
 ):
     """
     Upon successful creation, mailbox password should be synced to Dimail's.
@@ -700,16 +703,17 @@ def test_api_mailboxes__domain_owner_or_admin_successful_creation_sets_password(
     client = APIClient()
     client.force_login(access.user)
     # Ensure successful response using "responses":
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
-        body=dimail_responses.response_mailbox_created(
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
+        json=dimail_responses.response_mailbox_created(
             f"{mailbox_data['local_part']}@{access.domain.name}"
         ),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
-    dimail_responses.response_login_code_ok(access.domain, mailbox_data["local_part"])
+    dimail_responses.response_login_code_ok(
+        access.domain, mailbox_data["local_part"], httpx2_mock
+    )
     response = client.post(
         f"/api/v1.0/mail-domains/{access.domain.slug}/mailboxes/",
         mailbox_data,
@@ -717,7 +721,7 @@ def test_api_mailboxes__domain_owner_or_admin_successful_creation_sets_password(
     )
 
     # Checks payload sent to email-provisioning API
-    payload = json.loads(responses.calls[1].request.body)
+    payload = json.loads(httpx2_mock.get_requests()[1].content)
     assert payload == {
         "displayName": f"{mailbox_data['first_name']} {mailbox_data['last_name']}",
         "givenName": mailbox_data["first_name"],
@@ -730,9 +734,10 @@ def test_api_mailboxes__domain_owner_or_admin_successful_creation_sets_password(
     assert mailbox.check_password("password")
 
 
-@responses.activate
 @override_settings(MAIL_PROVISIONING_API_CREDENTIALS="wrongCredentials")
-def test_api_mailboxes__dimail_token_permission_denied(caplog, mailbox_data):
+def test_api_mailboxes__dimail_token_permission_denied(
+    caplog, mailbox_data, httpx2_mock
+):
     """
     API should raise a clear "permission denied" error
     when receiving a permission denied from dimail upon requesting token.
@@ -743,12 +748,11 @@ def test_api_mailboxes__dimail_token_permission_denied(caplog, mailbox_data):
     client = APIClient()
     client.force_login(access.user)
     # Ensure successful response using "responses":
-    responses.add(
-        responses.GET,
-        re.compile(r".*/token/"),
-        body='{"details": "Permission denied"}',
-        status=status.HTTP_403_FORBIDDEN,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="GET",
+        url="http://dimail:8000/token/",
+        json={"detail": "Permission denied"},
+        status_code=status.HTTP_403_FORBIDDEN,
     )
 
     response = client.post(
@@ -774,8 +778,9 @@ please check 'MAIL_PROVISIONING_API_CREDENTIALS' setting."
     )
 
 
-@responses.activate
-def test_api_mailboxes__user_unrelated_to_domain(dimail_token_ok, mailbox_data):
+def test_api_mailboxes__user_unrelated_to_domain(
+    dimail_token_ok, mailbox_data, httpx2_mock
+):
     """
     API should raise a clear "permission denied" when dimail returns a permission denied
     on mailbox creation. This means token was granted for this user
@@ -788,12 +793,11 @@ def test_api_mailboxes__user_unrelated_to_domain(dimail_token_ok, mailbox_data):
     client.force_login(access.user)
     # Ensure successful response using "responses":
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
-        body='{"details": "Permission denied"}',
-        status=status.HTTP_403_FORBIDDEN,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
+        json={"detail": "Permission denied"},
+        status_code=status.HTTP_403_FORBIDDEN,
     )
 
     response = client.post(
@@ -811,8 +815,9 @@ def test_api_mailboxes__user_unrelated_to_domain(dimail_token_ok, mailbox_data):
     assert mailbox.status == enums.MailboxStatusChoices.PENDING
 
 
-@responses.activate
-def test_api_mailboxes__duplicate_display_name(dimail_token_ok, mailbox_data):
+def test_api_mailboxes__duplicate_display_name(
+    dimail_token_ok, mailbox_data, httpx2_mock
+):
     """
     In OpenXchange, the display name (first + last name) must be unique.
     In absence of a specific response from dimail (yet), we catch errors 500 and
@@ -824,34 +829,30 @@ def test_api_mailboxes__duplicate_display_name(dimail_token_ok, mailbox_data):
     client.force_login(access.user)
     # Ensure successful response using "responses":
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
-        body='{"detail": "Internal server error"}',
-        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
+        json={"detail": "Internal server error"},
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
     )
-    responses.add(
-        responses.GET,
-        re.compile(
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(
             rf".*/domains/{access.domain.name}/address/{mailbox_data['local_part']}"
         ),
-        body=json.dumps(
-            {
-                "domain_name": str(access.domain),
-                "user_name": mailbox_data["local_part"],
-                "is_alias": "false",
-                "is_mailbox": "false",
-                "is_ox": "true",
-                "ox_primary_email": f"{mailbox_data['local_part']}@some_other_domain.com",
-                "ox_senders": [
-                    "some-alias@un-domaine.fr",
-                    f"{mailbox_data['local_part']}@some_third_domain.com",
-                ],
-            }
-        ),
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        json={
+            "domain_name": str(access.domain),
+            "user_name": mailbox_data["local_part"],
+            "is_alias": "false",
+            "is_mailbox": "false",
+            "is_ox": "true",
+            "ox_primary_email": f"{mailbox_data['local_part']}@some_other_domain.com",
+            "ox_senders": [
+                "some-alias@un-domaine.fr",
+                f"{mailbox_data['local_part']}@some_third_domain.com",
+            ],
+        },
+        status_code=status.HTTP_200_OK,
     )
 
     response = client.post(
@@ -868,9 +869,8 @@ def test_api_mailboxes__duplicate_display_name(dimail_token_ok, mailbox_data):
     }
 
 
-@responses.activate
 def test_api_mailboxes__handling_dimail_unexpected_error(
-    dimail_token_ok, caplog, mailbox_data
+    dimail_token_ok, caplog, mailbox_data, httpx2_mock
 ):
     """
     API should raise a clear error when dimail returns an unexpected response.
@@ -881,24 +881,22 @@ def test_api_mailboxes__handling_dimail_unexpected_error(
     client.force_login(access.user)
     # Ensure successful response using "responses":
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
-        body='{"detail": "Internal server error"}',
-        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
+        json={"detail": "Internal server error"},
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
     )
-    responses.add(
-        responses.GET,
-        re.compile(
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(
             rf".*/domains/{access.domain.name}/address/{mailbox_data['local_part']}/"
         ),
-        body='{"detail": "Domain not found"}',
-        status=status.HTTP_404_NOT_FOUND,
-        content_type="application/json",
+        json={"detail": "Domain not found"},
+        status_code=status.HTTP_404_NOT_FOUND,
     )
 
-    with pytest.raises(HTTPError):
+    with pytest.raises(httpx2.HTTPError):
         response = client.post(
             f"/api/v1.0/mail-domains/{access.domain.slug}/mailboxes/",
             mailbox_data,
@@ -914,15 +912,18 @@ def test_api_mailboxes__handling_dimail_unexpected_error(
     assert mailbox.status == enums.MailboxStatusChoices.PENDING
 
     # Check error logger was called
-    assert caplog.records[0].levelname == "ERROR"
+    assert len(caplog.records) == 6
+    dimail_500 = caplog.records[4]
+    assert dimail_500.levelname == "ERROR"
     assert (
-        caplog.records[0].message
+        dimail_500.message
         == "[DIMAIL] unexpected error: 500 {'detail': 'Internal server error'}"
     )
 
 
-@responses.activate
-def test_api_mailboxes__display_name_duplicate_error(dimail_token_ok, mailbox_data):
+def test_api_mailboxes__display_name_duplicate_error(
+    dimail_token_ok, mailbox_data, httpx2_mock
+):
     """
     API should raise a clear error when display_name is already used on context.
     """
@@ -932,33 +933,29 @@ def test_api_mailboxes__display_name_duplicate_error(dimail_token_ok, mailbox_da
     client.force_login(access.user)
     # Ensure successful response using "responses":
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
-        body='{"detail": "Internal server error"}',
-        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
+        json={"detail": "Internal server error"},
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
     )
-    responses.add(
-        responses.GET,
-        re.compile(
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(
             rf".*/domains/{access.domain.name}/address/{mailbox_data['local_part']}/"
         ),
-        body=json.dumps(
-            {
-                "domain_name": access.domain.name,
-                "user_name": mailbox_data["local_part"],
-                "is_alias": False,
-                "is_mailbox": False,
-                "is_ox": True,
-                "ox_primary_email": f"{mailbox_data['local_part']}@primary.domain.com",
-                "ox_senders": [
-                    f"{mailbox_data['local_part']}@secondary.domain.com",
-                ],
-            }
-        ),
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        json={
+            "domain_name": access.domain.name,
+            "user_name": mailbox_data["local_part"],
+            "is_alias": False,
+            "is_mailbox": False,
+            "is_ox": True,
+            "ox_primary_email": f"{mailbox_data['local_part']}@primary.domain.com",
+            "ox_senders": [
+                f"{mailbox_data['local_part']}@secondary.domain.com",
+            ],
+        },
+        status_code=status.HTTP_200_OK,
     )
 
     response = client.post(
@@ -976,11 +973,11 @@ context : {mailbox_data['local_part']}@primary.domain.com."
     assert not models.Mailbox.objects.exists()  # failing mailbox was not created
 
 
-@responses.activate
 @mock.patch.object(Logger, "error")
 @mock.patch.object(Logger, "info")
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
 def test_api_mailboxes__send_correct_logger_infos(
-    mock_info, mock_error, dimail_token_ok, mailbox_data
+    mock_info, mock_error, dimail_token_ok, mailbox_data, httpx2_mock
 ):
     """
     Upon requesting mailbox creation, logs should report request user.
@@ -991,16 +988,17 @@ def test_api_mailboxes__send_correct_logger_infos(
     client.force_login(access.user)
     # Ensure successful response using "responses":
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
-        body=dimail_responses.response_mailbox_created(
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
+        json=dimail_responses.response_mailbox_created(
             f"{mailbox_data['local_part']}@{access.domain.name}"
         ),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
-    dimail_responses.response_login_code_ok(access.domain, mailbox_data["local_part"])
+    dimail_responses.response_login_code_ok(
+        access.domain, mailbox_data["local_part"], httpx2_mock
+    )
     response = client.post(
         f"/api/v1.0/mail-domains/{access.domain.slug}/mailboxes/",
         mailbox_data,
@@ -1023,10 +1021,10 @@ def test_api_mailboxes__send_correct_logger_infos(
     assert expected_messages.issubset(actual_messages)
 
 
-@responses.activate
 @mock.patch.object(Logger, "info")
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
 def test_api_mailboxes__sends_new_mailbox_notification(
-    mock_info, dimail_token_ok, mailbox_data
+    mock_info, dimail_token_ok, mailbox_data, httpx2_mock
 ):
     """
     Creating a new mailbox should send confirmation email
@@ -1042,16 +1040,17 @@ def test_api_mailboxes__sends_new_mailbox_notification(
     client.force_login(access.user)
     # Ensure successful response using "responses":
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
-        body=dimail_responses.response_mailbox_created(
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
+        json=dimail_responses.response_mailbox_created(
             f"{mailbox_data['local_part']}@{access.domain}"
         ),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
-    dimail_responses.response_login_code_ok(access.domain, mailbox_data["local_part"])
+    dimail_responses.response_login_code_ok(
+        access.domain, mailbox_data["local_part"], httpx2_mock
+    )
 
     with mock.patch("django.core.mail.send_mail") as mock_send:
         client.post(
@@ -1077,11 +1076,11 @@ def test_api_mailboxes__sends_new_mailbox_notification(
     assert expected_messages.issubset(actual_messages)
 
 
-@responses.activate
 @override_settings(SEND_MAILBOX_PASSWORD=True)
 @mock.patch.object(Logger, "info")
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
 def test_api_mailboxes__sends_new_mailbox_notification_with_password(
-    mock_info, dimail_token_ok, mailbox_data
+    mock_info, dimail_token_ok, mailbox_data, httpx2_mock
 ):
     """
     Creating a new mailbox should send confirmation email
@@ -1097,16 +1096,17 @@ def test_api_mailboxes__sends_new_mailbox_notification_with_password(
     client.force_login(access.user)
     # Ensure successful response using "responses":
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
-        body=dimail_responses.response_mailbox_created(
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/mailboxes/"),
+        json=dimail_responses.response_mailbox_created(
             f"{mailbox_data['local_part']}@{access.domain}"
         ),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
-    dimail_responses.response_login_code_ok(access.domain, mailbox_data["local_part"])
+    dimail_responses.response_login_code_ok(
+        access.domain, mailbox_data["local_part"], httpx2_mock
+    )
 
     with mock.patch("django.core.mail.send_mail") as mock_send:
         client.post(

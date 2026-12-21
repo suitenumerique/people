@@ -81,8 +81,7 @@ def test_api_aliases_create__duplicate_forbidden():
     assert models.Alias.objects.filter(domain=access.domain).count() == 1
 
 
-@responses.activate
-def test_api_aliases_create__async_alias_bad_request(dimail_token_ok):
+def test_api_aliases_create__async_alias_bad_request(dimail_token_ok, httpx2_mock):
     """
     If People fall out of sync with dimail, return a clear error if alias cannot be created
     because it already exists on dimail.
@@ -94,12 +93,11 @@ def test_api_aliases_create__async_alias_bad_request(dimail_token_ok):
     client = APIClient()
     client.force_login(access.user)
     # Mock dimail response
-    responses.add(
-        responses.POST,
-        re.compile(r".*/aliases/"),
-        body=json.dumps({"detail": "Alias already exists"}),
-        status=status.HTTP_409_CONFLICT,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(r".*/aliases/"),
+        json={"detail": "Alias already exists"},
+        status_code=status.HTTP_409_CONFLICT,
     )
 
     response = client.post(
@@ -118,12 +116,11 @@ def test_api_aliases_create__async_alias_bad_request(dimail_token_ok):
     assert not models.Alias.objects.exists()
 
 
-@responses.activate
 @pytest.mark.parametrize(
     "role",
     [enums.MailDomainRoleChoices.OWNER, enums.MailDomainRoleChoices.ADMIN],
 )
-def test_api_aliases_create__admins_ok(role, dimail_token_ok):
+def test_api_aliases_create__admins_ok(role, dimail_token_ok, httpx2_mock):
     """Domain admins should be able to create aliases."""
     access = factories.MailDomainAccessFactory(role=role)
 
@@ -131,16 +128,16 @@ def test_api_aliases_create__admins_ok(role, dimail_token_ok):
     client.force_login(access.user)
     # Prepare responses
     # token response in fixtures
-    responses.post(
-        re.compile(rf".*/domains/{access.domain.name}/aliases/"),
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/aliases/"),
         json={
             "username": "contact",
             "domain": access.domain.name,
             "destination": "someone@outsidedomain.com",
             "allow_to_send": True,
         },
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
 
     response = client.post(
@@ -153,8 +150,7 @@ def test_api_aliases_create__admins_ok(role, dimail_token_ok):
     assert alias.destination == "someone@outsidedomain.com"
 
 
-@responses.activate
-def test_api_aliases_create__existing_mailbox_ok(dimail_token_ok):
+def test_api_aliases_create__existing_mailbox_ok(dimail_token_ok, httpx2_mock):
     """Can create alias even if local_part is already used by a mailbox."""
     access = factories.MailDomainAccessFactory(
         role="owner", domain=factories.MailDomainEnabledFactory()
@@ -164,16 +160,16 @@ def test_api_aliases_create__existing_mailbox_ok(dimail_token_ok):
     client = APIClient()
     client.force_login(access.user)
 
-    responses.post(
-        re.compile(rf".*/domains/{access.domain.name}/aliases/"),
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/aliases/"),
         json={
             "username": mailbox.local_part,
             "domain": access.domain.name,
             "destination": "someone@outsidedomain.com",
             "allow_to_send": False,
         },
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
 
     response = client.post(
@@ -184,8 +180,7 @@ def test_api_aliases_create__existing_mailbox_ok(dimail_token_ok):
     assert models.Alias.objects.exists()
 
 
-@responses.activate
-def test_api_aliases_create__devnull_destination_ok(dimail_token_ok):
+def test_api_aliases_create__devnull_destination_ok(dimail_token_ok, httpx2_mock):
     """Can create alias where destination is devnull@devnull."""
     access = factories.MailDomainAccessFactory(
         role="owner", domain=factories.MailDomainEnabledFactory()
@@ -194,16 +189,16 @@ def test_api_aliases_create__devnull_destination_ok(dimail_token_ok):
     client = APIClient()
     client.force_login(access.user)
 
-    responses.post(
-        re.compile(rf".*/domains/{access.domain.name}/aliases/"),
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{access.domain.name}/aliases/"),
         json={
             "username": "spammy-address",
             "domain": access.domain.name,
             "destination": "devnull@devnull",
             "allow_to_send": False,
         },
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+        status_code=status.HTTP_201_CREATED,
     )
 
     response = client.post(

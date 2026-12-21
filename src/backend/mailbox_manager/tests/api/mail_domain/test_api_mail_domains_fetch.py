@@ -4,6 +4,7 @@ Tests for MailDomains API endpoint in People's mailbox manager app. Focus on "fe
 
 import re
 
+import httpx2
 import pytest
 import responses
 from rest_framework import status
@@ -17,7 +18,6 @@ from mailbox_manager.tests.fixtures import dimail as dimail_fixtures
 pytestmark = pytest.mark.django_db
 
 
-@responses.activate
 def test_api_mail_domains__fetch_from_dimail__anonymous():
     """
     Anonymous users should not be allowed to fetch a domain from dimail.
@@ -32,7 +32,6 @@ def test_api_mail_domains__fetch_from_dimail__anonymous():
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
 
-@responses.activate
 def test_api_mail_domains__fetch_from_dimail__unrelated():
     """
     Authenticated users shouldn't be allowed to fetch
@@ -80,8 +79,7 @@ def test_api_mail_domains__fetch_from_dimail__viewer():
         enums.MailDomainRoleChoices.OWNER,
     ],
 )
-@responses.activate
-def test_api_mail_domains__fetch_from_dimail_admin_successful(role):
+def test_api_mail_domains__fetch_from_dimail_admin_successful(role, httpx2_mock):
     """
     Authenticated users should be allowed to fetch a domain
     from dimail if they are an owner or admin.
@@ -104,16 +102,17 @@ def test_api_mail_domains__fetch_from_dimail_admin_successful(role):
     assert domain.expected_config is None
     assert domain.last_check_details is None
 
-    responses.get(
-        re.compile(rf".*/domains/{domain.name}/check"),
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain.name}/check"),
         json=dimail_fixtures.CHECK_DOMAIN_OK,
-        status=200,
+        status_code=200,
     )
-    responses.add(
-        responses.GET,
-        re.compile(rf".*/domains/{domain.name}/spec/"),
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain.name}/spec/"),
         json=dimail_fixtures.DOMAIN_SPEC,
-        status=200,
+        status_code=200,
     )
 
     response = client.post(

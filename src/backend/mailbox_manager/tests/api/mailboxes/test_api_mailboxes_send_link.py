@@ -8,6 +8,7 @@ from unittest import mock
 from django.conf import settings
 from django.test import override_settings
 
+import httpx2
 import pytest
 import responses
 from rest_framework import status
@@ -115,9 +116,10 @@ Please add a valid secondary email before trying again."
         enums.MailDomainRoleChoices.ADMIN,
     ],
 )
-@responses.activate
 @override_settings(WEBMAIL_URL="https://webmail.fr")
-def test_api_mailboxes__login_link_admin_successful(role, dimail_token_ok, caplog):  # pylint: disable=W0613
+def test_api_mailboxes__login_link_admin_successful(
+    role, dimail_token_ok, caplog, httpx2_mock
+):  # pylint: disable=W0613
     """Owner and admin users should be able to request login link for any mailboxes.
     Login links should be sent to secondary email."""
     caplog.set_level(logging.INFO)
@@ -127,7 +129,9 @@ def test_api_mailboxes__login_link_admin_successful(role, dimail_token_ok, caplo
     client = APIClient()
     client.force_login(access.user)
 
-    dimail_responses.response_login_code_ok(mailbox.domain, mailbox.local_part)
+    dimail_responses.response_login_code_ok(
+        mailbox.domain, mailbox.local_part, httpx2_mock
+    )
     with mock.patch("django.core.mail.send_mail") as mock_send:
         response = client.post(
             f"/api/v1.0/mail-domains/{mailbox.domain.slug}/mailboxes/{mailbox.pk}/login_link/"
@@ -153,8 +157,7 @@ def test_api_mailboxes__login_link_non_existing():
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
-@responses.activate
-def test_api_mailboxes__login_link_connexion_failed(dimail_token_ok):  # pylint: disable=W0613
+def test_api_mailboxes__login_link_connexion_failed(dimail_token_ok, httpx2_mock):  # pylint: disable=W0613
     """
     No mail is sent when login link request failed because of connexion error.
     """
@@ -169,14 +172,10 @@ def test_api_mailboxes__login_link_connexion_failed(dimail_token_ok):  # pylint:
 
     dimail_url = settings.MAIL_PROVISIONING_API_URL
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        f"{dimail_url}/domains/{mail_domain.name}/mailboxes/{mailbox.local_part}/code",
-        body=ConnectionError(),
-    )
+    httpx2_mock.add_exception(httpx2.ConnectError("nope"))
 
     with mock.patch("django.core.mail.send_mail") as mock_send:
-        with pytest.raises(ConnectionError):
+        with pytest.raises(httpx2.ConnectError):
             client.post(
                 f"/api/v1.0/mail-domains/{mail_domain.slug}/mailboxes/{mailbox.pk}/login_link/"
             )
