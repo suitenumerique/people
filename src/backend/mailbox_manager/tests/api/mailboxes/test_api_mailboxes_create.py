@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 pytestmark = pytest.mark.django_db
 
 
+
 def test_api_mailboxes__create_anonymous_forbidden(mailbox_data):
     """Anonymous users should not be able to create a new mailbox via the API."""
     mail_domain = factories.MailDomainEnabledFactory()
@@ -156,6 +157,7 @@ def test_api_mailboxes__create_roles_success(role, dimail_token_ok, mailbox_data
     mail_domain = factories.MailDomainEnabledFactory()
     access = factories.MailDomainAccessFactory(role=role, domain=mail_domain)
 
+    import pdb; pdb.set_trace()
     client = APIClient()
     client.force_login(access.user)
     # Ensure successful response using "responses":
