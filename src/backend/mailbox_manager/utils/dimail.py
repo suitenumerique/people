@@ -17,8 +17,10 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import override
 
 import requests
+from dimail import Client
 from rest_framework import status
 from urllib3.util import Retry
+import dimail
 
 from mailbox_manager import enums, models
 
@@ -38,12 +40,21 @@ session.mount("http://", adapter)
 session.mount("https://", adapter)
 
 
-class DimailAPIClient:
+class DimailAPIClient(Client):
     """A dimail-API client."""
 
     API_URL = settings.MAIL_PROVISIONING_API_URL
     API_CREDENTIALS = settings.MAIL_PROVISIONING_API_CREDENTIALS
     API_TIMEOUT = settings.MAIL_PROVISIONING_API_TIMEOUT
+
+    def __init__(self):
+        super().__init__(self)
+        self.config = {
+            "base_url": settings.MAIL_PROVISIONING_API_URL,
+            "auth": None,
+            "headers": {}
+        }
+        self.identities = {"admin": {"password": "admin"}}
 
     def _get_headers(self):
         """
@@ -133,17 +144,20 @@ class DimailAPIClient:
             "displayName": f"{mailbox.first_name} {mailbox.last_name}",
         }
         headers = self._get_headers()
+        import httpx
 
         try:
-            response = session.post(
-                f"{self.API_URL}/domains/{mailbox.domain.name}/mailboxes/{mailbox.local_part}",
-                json=payload,
-                headers=headers,
-                verify=True,
-                timeout=self.API_TIMEOUT,
-                allow_redirects=True,
-            )
-        except requests.exceptions.ConnectionError as error:
+            with self.use_identity("admin"):
+                response = self.post_mailbox(
+                    domain_name = mailbox.domain.name,
+                    user_name = mailbox.local_part,
+                    mailbox = dimail.raw.models.CreateMailbox(
+                        display_name = f"{mailbox.first_name} {mailbox.last_name}",
+                        given_name = mailbox.first_name,
+                        sur_name = mailbox.last_name,
+                    )
+                )
+        except httpx.ConnectError as error:
             logger.exception(
                 "Connection error while trying to reach %s.",
                 self.API_URL,
