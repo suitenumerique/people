@@ -244,7 +244,7 @@ describe('ModalAddMailDomain', () => {
       expect(
         screen.getByText(
           'Your request cannot be processed because the server is experiencing an error. If the problem ' +
-            'persists, please contact our support to resolve the issue: suiteterritoriale@anct.gouv.fr',
+            'persists, please contact our support to resolve the issue: support-regie@numerique.gouv.fr',
         ),
       ).toBeInTheDocument();
     });

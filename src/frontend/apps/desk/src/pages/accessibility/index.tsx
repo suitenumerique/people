@@ -66,10 +66,10 @@ const Page: NextPageWithLayout = () => {
               {t('E-mail:')}{' '}
               <TextStyled
                 as="a"
-                href="mailto:suiteterritoriale@anct.gouv.fr"
+                href="mailto:support-regie@numerique.gouv.fr"
                 $display="inline"
               >
-                suiteterritoriale@anct.gouv.fr
+                support-regie@numerique.gouv.fr
               </TextStyled>
             </li>
           </ul>
