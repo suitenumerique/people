@@ -7,8 +7,6 @@ from __future__ import unicode_literals
 import re
 import httpx2
 
-import httpx2
-
 from gitlint.rules import CommitMessageTitle, LineRule, RuleViolation
 
 
