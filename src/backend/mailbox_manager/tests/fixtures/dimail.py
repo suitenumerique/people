@@ -4,6 +4,8 @@
 import json
 import re
 
+import httpx2
+import pytest
 import responses
 from rest_framework import status
 
@@ -11,21 +13,19 @@ from rest_framework import status
 ## USERS
 def response_user_created(user_sub):
     """mimic dimail response upon successful user creation."""
-    return json.dumps(
-        {
-            "name": user_sub,
-            "is_admin": "false",
-            "uuid": "user-uuid-on-dimail",
-            "perms": [],
-        }
-    )
+    return {
+        "name": user_sub,
+        "is_admin": "false",
+        "uuid": "user-uuid-on-dimail",
+        "perms": [],
+    }
 
 
-def response_login_code_ok(domain, local_part):
+def response_login_code_ok(domain, local_part, httpx2_mock):
     """Mock dimail's response when requesting login code."""
-    return responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{domain}/mailboxes/{local_part}/code"),
+    return httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{domain}/mailboxes/{local_part}/code"),
         json={
             "email": f"{local_part}@{domain}",
             "code": "OneTimeCode",
@@ -34,8 +34,7 @@ def response_login_code_ok(domain, local_part):
             "maxuse": 1,
             "nbuse": 0,
         },
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        status_code=status.HTTP_200_OK,
     )
 
 
@@ -319,13 +318,13 @@ DOMAIN_SPEC = [
 def response_allows_created(user_name, domain_name):
     """mimic dimail response upon successful allows creation.
     Dimail expects a name but our names are ProConnect's uuids."""
-    return json.dumps({"user": user_name, "domain": domain_name})
+    return {"user": user_name, "domain": domain_name}
 
 
 ## MAILBOXES
 def response_mailbox_created(email_address):
     """mimic dimail response upon successful mailbox creation."""
-    return json.dumps({"email": email_address.lower(), "password": "password"})
+    return {"email": email_address.lower(), "password": "password"}
 
 
 # Fixture
@@ -334,8 +333,9 @@ def response_connexion_code(email):
 
     local_part, domain = email.split("@")
 
-    return responses.post(
-        re.compile(rf".*/domains/{domain}/mailboxes/{local_part}/code"),
+    return httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{domain}/mailboxes/{local_part}/code"),
         json={
             "email": "string",
             "code": "string",
@@ -344,6 +344,5 @@ def response_connexion_code(email):
             "maxuse": 0,
             "nbuse": 0,
         },
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        status_code=status.HTTP_200_OK,
     )

@@ -6,6 +6,7 @@ from io import StringIO
 
 from django.core.management import call_command
 
+import httpx2
 import pytest
 import responses
 from rest_framework import status
@@ -20,7 +21,7 @@ pytestmark = pytest.mark.django_db
 
 
 @responses.activate
-def test_fetch_domain_status():
+def test_fetch_domain_status(httpx2_mock):
     """Test fetch domain status from dimail"""
     domain_enabled1 = factories.MailDomainEnabledFactory()
     domain_enabled2 = factories.MailDomainEnabledFactory()
@@ -48,12 +49,11 @@ def test_fetch_domain_status():
         (domain_failed, body_content_ok3),
     ]:
         # mock dimail API
-        responses.add(
-            responses.GET,
-            re.compile(rf".*/domains/{domain.name}/check"),
-            body=json.dumps(body_content),
-            status=status.HTTP_200_OK,
-            content_type="application/json",
+        httpx2_mock.add_response(
+            method="GET",
+            url=re.compile(rf".*/domains/{domain.name}/check"),
+            json=body_content,
+            status_code=status.HTTP_200_OK,
         )
     output = StringIO()
     call_command("fetch_domain_status", verbosity=2, stdout=output)

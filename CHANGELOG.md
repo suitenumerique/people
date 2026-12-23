@@ -9,6 +9,7 @@ and this project adheres to
 ## [Unreleased]
 
 - ⬆️(dependencies) bump eslint to 9.39.5
+- ♻️(dependencies) switch HTTP client from requests to httpx2
 
 ## [1.28.1] - 2026-12-08
 

@@ -2,24 +2,25 @@
 Fixtures for mailbox manager tests
 """
 
-import re
+from django.conf import settings
 
 import pytest
-import responses
 from rest_framework import status
 
 from mailbox_manager import factories
 
+DIMAIL_API = settings.MAIL_PROVISIONING_API_URL
+
 
 ## DIMAIL RESPONSES
 @pytest.fixture(name="dimail_token_ok")
-def fixture_dimail_token_ok():
+def fixture_dimail_token_ok(httpx2_mock):
     """Mock dimail response when /token/ endpoit is given valid credentials."""
-    responses.get(
-        re.compile(r".*/token/"),
+    httpx2_mock.add_response(
+        method="GET",
+        url=f"{DIMAIL_API}/token/",
         json={"access_token": "token", "token_type": "bearer"},
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        status_code=status.HTTP_200_OK,
     )
 
 

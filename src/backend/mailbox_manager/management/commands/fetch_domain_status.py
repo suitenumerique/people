@@ -4,7 +4,7 @@ import logging
 
 from django.core.management.base import BaseCommand
 
-import requests
+import httpx2
 
 from mailbox_manager.enums import MailDomainStatusChoices
 from mailbox_manager.models import MailDomain
@@ -35,7 +35,7 @@ class Command(BaseCommand):
             old_status = domain.status
             try:
                 client.fetch_domain_status(domain)
-            except requests.exceptions.HTTPError as err:
+            except httpx2.HTTPError as err:
                 self.stdout.write(
                     self.style.ERROR(
                         f"Fetch failed for {domain.name} with message: '{err}'"

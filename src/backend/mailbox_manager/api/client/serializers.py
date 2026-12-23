@@ -7,7 +7,7 @@ from django.contrib.auth.hashers import make_password
 from django.core import exceptions as django_exceptions
 from django.shortcuts import get_object_or_404
 
-from requests.exceptions import HTTPError
+import httpx2
 from rest_framework import exceptions, serializers
 
 from core.api.client.serializers import UserSerializer
@@ -173,7 +173,7 @@ class MailDomainSerializer(serializers.ModelSerializer):
         try:
             client.fetch_domain_status(domain)
             client.fetch_domain_expected_config(domain)
-        except HTTPError as e:
+        except httpx2.HTTPError as e:
             logger.exception(
                 "[DIMAIL] domain status fetch after creation failed %s with error %s",
                 domain.name,

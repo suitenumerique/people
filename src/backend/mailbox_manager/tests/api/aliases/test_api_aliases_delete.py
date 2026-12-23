@@ -6,8 +6,8 @@ Focus on "delete" action.
 
 import re
 
+import httpx2
 import pytest
-import responses
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -69,8 +69,7 @@ def test_api_aliases_delete__viewer_forbidden():
     assert models.Alias.objects.count() == 1
 
 
-@responses.activate
-def test_api_aliases_delete__administrators_allowed(dimail_token_ok):
+def test_api_aliases_delete__administrators_allowed(dimail_token_ok, httpx2_mock):
     """
     Administrators of a mail domain should be allowed to delete aliases.
     """
@@ -93,10 +92,10 @@ def test_api_aliases_delete__administrators_allowed(dimail_token_ok):
     )
 
     # Mock dimail response
-    responses.delete(
-        re.compile(r".*/aliases/"),
-        status=status.HTTP_204_NO_CONTENT,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="DELETE",
+        url=re.compile(r".*/aliases/"),
+        status_code=status.HTTP_204_NO_CONTENT,
     )
 
     client = APIClient()
@@ -108,8 +107,7 @@ def test_api_aliases_delete__administrators_allowed(dimail_token_ok):
     assert models.Alias.objects.count() == 5
 
 
-@responses.activate
-def test_api_aliases_delete__404_out_of_sync(dimail_token_ok):
+def test_api_aliases_delete__404_out_of_sync(dimail_token_ok, httpx2_mock):
     """
     Should return a clear message when dimail returns 404 not found.
     """
@@ -119,11 +117,11 @@ def test_api_aliases_delete__404_out_of_sync(dimail_token_ok):
     )
     alias_ = factories.AliasFactory(domain=mail_domain)
     # Mock dimail response
-    responses.delete(
-        re.compile(r".*/aliases/"),
+    httpx2_mock.add_response(
+        method="DELETE",
+        url=re.compile(r".*/aliases/"),
         json={"detail": "Not found"},
-        status=status.HTTP_404_NOT_FOUND,
-        content_type="application/json",
+        status_code=status.HTTP_404_NOT_FOUND,
     )
 
     client = APIClient()

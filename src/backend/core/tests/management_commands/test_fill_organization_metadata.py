@@ -19,7 +19,6 @@ def command_output_fixture():
     return out
 
 
-@pytest.mark.django_db
 def test_fill_organization_metadata_no_schema(command_output):
     """Test command behavior when no schema is available."""
     organization_1 = factories.OrganizationFactory(
@@ -50,7 +49,6 @@ def test_fill_organization_metadata_no_schema(command_output):
     assert organization_2.metadata == {"existing_key": "existing_value"}
 
 
-@pytest.mark.django_db
 @pytest.mark.parametrize(
     "existing_metadata,expected_result",
     [

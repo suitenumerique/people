@@ -6,6 +6,7 @@ Focus on "bulk delete" action.
 
 import re
 
+import httpx2
 import pytest
 import responses
 from rest_framework import status
@@ -62,9 +63,8 @@ def test_api_aliases_bulk_delete__viewer_get_403():
     assert models.Alias.objects.count() == 3
 
 
-@responses.activate
 def test_api_aliases_bulk_delete__administrators_allowed_all_destination(
-    dimail_token_ok,
+    dimail_token_ok, httpx2_mock
 ):
     """
     Administrators of a domain should be allowed to bulk delete all aliases
@@ -89,10 +89,10 @@ def test_api_aliases_bulk_delete__administrators_allowed_all_destination(
     )
 
     # Mock dimail response
-    responses.delete(
-        re.compile(r".*/aliases/"),
-        status=status.HTTP_204_NO_CONTENT,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="DELETE",
+        url=re.compile(r".*/aliases/"),
+        status_code=status.HTTP_204_NO_CONTENT,
     )
 
     client = APIClient()

@@ -10,8 +10,8 @@ later.
 
 import logging
 
+import httpx2
 import requests
-from requests.adapters import HTTPAdapter, Retry
 
 logger = logging.getLogger(__name__)
 
@@ -76,12 +76,16 @@ def get_organization_name_and_metadata_from_siret(organization):
     # the organization as been created from it.
     try:
         # Retry logic as the API may be rate limited
-        s = requests.Session()
-        retries = Retry(total=5, backoff_factor=0.1, status_forcelist=[429])
-        s.mount("https://", HTTPAdapter(max_retries=retries))
+        session = httpx2.Client(
+            mounts={
+                "https://": httpx2.HTTPTransport(
+                    retries=5,
+                ),
+            },
+        )
 
         siret = organization.registration_id_list[0]
-        response = s.get(API_URL.format(siret=siret), timeout=10)
+        response = session.get(API_URL.format(siret=siret), timeout=10)
         response.raise_for_status()
         data = response.json()
     except requests.RequestException as exc:

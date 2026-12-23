@@ -3,7 +3,6 @@ Unit tests for dimail client
 """
 
 # pylint: disable=W0613
-
 import logging
 import re
 
@@ -25,8 +24,7 @@ from .fixtures.dimail import (
 pytestmark = pytest.mark.django_db
 
 
-@responses.activate
-def test_dimail_synchronization__already_sync(dimail_token_ok):
+def test_dimail_synchronization__already_sync(dimail_token_ok, httpx2_mock):
     """
     No mailbox should be created when everything is already synced.
     """
@@ -40,8 +38,9 @@ def test_dimail_synchronization__already_sync(dimail_token_ok):
 
     # Ensure successful response using "responses":
     # token response in fixtures
-    responses.get(
-        re.compile(rf".*/v2/domains/{domain.name}/mailboxes/"),
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/v2/domains/{domain.name}/mailboxes/"),
         json=[
             {
                 "type": "mailbox",
@@ -63,8 +62,7 @@ def test_dimail_synchronization__already_sync(dimail_token_ok):
             }
             for mailbox in pre_sync_mailboxes
         ],
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        status_code=status.HTTP_200_OK,
     )
     imported_mailboxes = dimail_client.import_mailboxes(domain)
 
@@ -74,8 +72,7 @@ def test_dimail_synchronization__already_sync(dimail_token_ok):
     assert set(models.Mailbox.objects.filter(domain=domain)) == set(pre_sync_mailboxes)
 
 
-@responses.activate
-def test_dimail_import_mailboxes(caplog, dimail_token_ok):  # pylint: disable=W0613, R0914
+def test_dimail_import_mailboxes(caplog, dimail_token_ok, httpx2_mock):  # pylint: disable=W0613, R0914
     """Importing mailboxes from dimail should synchronize valid mailboxes
     and log errors for invalid ones."""
     caplog.set_level(logging.INFO)
@@ -171,8 +168,9 @@ def test_dimail_import_mailboxes(caplog, dimail_token_ok):  # pylint: disable=W0
         "quota": None,
     }
 
-    responses.get(
-        re.compile(rf".*/v2/domains/{domain.name}/mailboxes/"),
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/v2/domains/{domain.name}/mailboxes/"),
         json=[
             mailbox_valid,  # successful
             mailbox_oxadmin,  # technical
@@ -180,8 +178,7 @@ def test_dimail_import_mailboxes(caplog, dimail_token_ok):  # pylint: disable=W0
             mailbox_existing_alias,  # successful
             functional_mailbox,  # failed - not implemented yet
         ],
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        status_code=status.HTTP_200_OK,
     )
 
     imported_mailboxes = dimail_client.import_mailboxes(domain)
@@ -208,8 +205,7 @@ contains non-ASCII characters)",
     ]
 
 
-@responses.activate
-def test_dimail_synchronization__synchronize_aliases(dimail_token_ok):  # pylint: disable=unused-argument
+def test_dimail_synchronization__synchronize_aliases(dimail_token_ok, httpx2_mock):  # pylint: disable=unused-argument
     """Importing aliases from dimail should synchronize valid aliases
     and log errors for invalid ones."""
     alias = factories.AliasFactory()
@@ -251,11 +247,11 @@ def test_dimail_synchronization__synchronize_aliases(dimail_token_ok):  # pylint
             "allow_to_send": False,
         },
     ]
-    responses.get(
-        re.compile(rf".*/domains/{alias.domain.name}/aliases/"),
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{alias.domain.name}/aliases/"),
         json=incoming_aliases,
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        status_code=status.HTTP_200_OK,
     )
 
     imported_aliases = dimail_client.import_aliases(alias.domain)
@@ -273,17 +269,17 @@ def test_dimail_synchronization__synchronize_aliases(dimail_token_ok):  # pylint
         enums.MailDomainStatusChoices.ENABLED,
     ],
 )
-@responses.activate
-def test_dimail__fetch_domain_status__switch_to_enabled(domain_status):
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
+def test_dimail__fetch_domain_status__switch_to_enabled(domain_status, httpx2_mock):
     """Domains should be enabled when dimail check returns ok status"""
     domain = factories.MailDomainFactory(status=domain_status)
     body_content = CHECK_DOMAIN_OK.copy()
     body_content["name"] = domain.name
-    responses.get(
-        re.compile(rf".*/domains/{domain.name}/check"),
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain.name}/check"),
         json=body_content,
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        status_code=status.HTTP_200_OK,
     )
     dimail_client = DimailAPIClient()
     dimail_client.fetch_domain_status(domain)
@@ -309,18 +305,18 @@ def test_dimail__fetch_domain_status__switch_to_enabled(domain_status):
 )
 @responses.activate
 def test_dimail__fetch_domain_status__switch_to_action_required(
-    domain_status,
+    domain_status, httpx2_mock
 ):
     """Domains should be in status action required when dimail check
     returns broken status for external checks."""
     domain = factories.MailDomainFactory(status=domain_status)
     body_domain_broken = CHECK_DOMAIN_BROKEN_EXTERNAL.copy()
     body_domain_broken["name"] = domain.name
-    responses.get(
-        re.compile(rf".*/domains/{domain.name}/check"),
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain.name}/check"),
         json=body_domain_broken,
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        status_code=status.HTTP_200_OK,
     )
     dimail_client = DimailAPIClient()
     dimail_client.fetch_domain_status(domain)
@@ -332,11 +328,11 @@ def test_dimail__fetch_domain_status__switch_to_action_required(
     # Now domain is OK again
     body_domain_ok = CHECK_DOMAIN_OK.copy()
     body_domain_ok["name"] = domain.name
-    responses.get(
-        re.compile(rf".*/domains/{domain.name}/check"),
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain.name}/check"),
         json=body_domain_ok,
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        status_code=status.HTTP_200_OK,
     )
     dimail_client.fetch_domain_status(domain)
     domain.refresh_from_db()
@@ -353,25 +349,25 @@ def test_dimail__fetch_domain_status__switch_to_action_required(
     ],
 )
 @responses.activate
-def test_dimail__fetch_domain_status__switch_to_failed(domain_status):
+def test_dimail__fetch_domain_status__switch_to_failed(domain_status, httpx2_mock):
     """Domains should be in status failed when dimail check returns broken status
     for only internal checks dispite a fix call."""
     domain = factories.MailDomainFactory(status=domain_status)
     # nothing can be done by support team, domain should be in failed
     body_domain_broken = CHECK_DOMAIN_BROKEN_INTERNAL.copy()
     body_domain_broken["name"] = domain.name
-    responses.get(
-        re.compile(rf".*/domains/{domain.name}/check"),
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain.name}/check"),
         json=body_domain_broken,
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        status_code=status.HTTP_200_OK,
     )
     # the endpoint fix is called and still returns KO for internal checks
-    responses.get(
-        re.compile(rf".*/domains/{domain.name}/fix/"),
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain.name}/fix/"),
         json=body_domain_broken,
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        status_code=status.HTTP_200_OK,
     )
     dimail_client = DimailAPIClient()
     dimail_client.fetch_domain_status(domain)
@@ -389,18 +385,18 @@ def test_dimail__fetch_domain_status__switch_to_failed(domain_status):
     ],
 )
 @responses.activate
-def test_dimail__fetch_domain_status__full_fix_scenario(domain_status):
+def test_dimail__fetch_domain_status__full_fix_scenario(domain_status, httpx2_mock):
     """Domains should be enabled when dimail check returns ok status
     after a fix call."""
     domain = factories.MailDomainFactory(status=domain_status)
     # with all checks KO, domain should be in action required
     body_domain_broken = CHECK_DOMAIN_BROKEN.copy()
     body_domain_broken["name"] = domain.name
-    responses.get(
-        re.compile(rf".*/domains/{domain.name}/check"),
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain.name}/check"),
         json=body_domain_broken,
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        status_code=status.HTTP_200_OK,
     )
     dimail_client = DimailAPIClient()
     dimail_client.fetch_domain_status(domain)
@@ -414,20 +410,20 @@ def test_dimail__fetch_domain_status__full_fix_scenario(domain_status):
     # the fetch_domain_status call
     body_domain_broken_internal = CHECK_DOMAIN_BROKEN_INTERNAL.copy()
     body_domain_broken_internal["name"] = domain.name
-    responses.get(
-        re.compile(rf".*/domains/{domain.name}/check"),
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain.name}/check"),
         json=body_domain_broken_internal,
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        status_code=status.HTTP_200_OK,
     )
     # the endpoint fix is called and returns OK. Hooray!
     body_domain_ok = CHECK_DOMAIN_OK.copy()
     body_domain_ok["name"] = domain.name
-    responses.get(
-        re.compile(rf".*/domains/{domain.name}/fix/"),
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain.name}/fix/"),
         json=body_domain_ok,
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+        status_code=status.HTTP_200_OK,
     )
 
     dimail_client.fetch_domain_status(domain)
@@ -436,8 +432,8 @@ def test_dimail__fetch_domain_status__full_fix_scenario(domain_status):
     assert domain.last_check_details == body_domain_ok
 
 
-@responses.activate
-def test_dimail__send_pending_mailboxes(caplog, dimail_token_ok):
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
+def test_dimail__send_pending_mailboxes(caplog, dimail_token_ok, httpx2_mock):
     """Status of pending mailboxes should switch to "enabled"
     when calling send_pending_mailboxes."""
     caplog.set_level(logging.INFO)
@@ -457,11 +453,11 @@ def test_dimail__send_pending_mailboxes(caplog, dimail_token_ok):
 
     # Ensure successful response using "responses":
     # token response in fixtures
-    responses.post(
-        re.compile(rf".*/domains/{domain.name}/mailboxes/"),
-        body=response_mailbox_created(f"mock@{domain.name}"),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{domain.name}/mailboxes/"),
+        json=response_mailbox_created(f"mock@{domain.name}"),
+        status_code=status.HTTP_201_CREATED,
     )
     dimail_client.send_pending_mailboxes(domain=domain)
 

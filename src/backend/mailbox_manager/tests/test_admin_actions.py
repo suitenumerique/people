@@ -8,7 +8,6 @@ import re
 from django.urls import reverse
 
 import pytest
-import responses
 from rest_framework import status
 
 from core import factories as core_factories
@@ -23,6 +22,8 @@ from .fixtures.dimail import (
     response_mailbox_created,
 )
 
+pytestmark = pytest.mark.django_db
+
 
 @pytest.mark.parametrize(
     "domain_status",
@@ -32,7 +33,6 @@ from .fixtures.dimail import (
         enums.MailDomainStatusChoices.DISABLED,
     ],
 )
-@pytest.mark.django_db
 def test_sync_mailboxes__should_not_sync_if_domain_is_not_enabled(
     domain_status, client
 ):
@@ -46,9 +46,8 @@ def test_sync_mailboxes__should_not_sync_if_domain_is_not_enabled(
     }
     url = reverse("admin:mailbox_manager_maildomain_changelist")
 
-    with responses.RequestsMock():
-        # No call expected
-        response = client.post(url, data, follow=True)
+    # No call expected
+    response = client.post(url, data, follow=True)
     assert response.status_code == status.HTTP_200_OK
     assert (
         f"Sync require enabled domains. Excluded domains: {domain}"
@@ -56,9 +55,9 @@ def test_sync_mailboxes__should_not_sync_if_domain_is_not_enabled(
     )
 
 
-@responses.activate
-@pytest.mark.django_db
-def test_fetch_domain_status__should_switch_to_failed_when_domain_broken(client):
+def test_fetch_domain_status__should_switch_to_failed_when_domain_broken(
+    client, httpx2_mock
+):
     """Test admin action to check health of some domains"""
     admin = core_factories.UserFactory(is_staff=True, is_superuser=True)
     client.force_login(admin)
@@ -76,19 +75,17 @@ def test_fetch_domain_status__should_switch_to_failed_when_domain_broken(client)
     body_content_domain1["name"] = domain1.name
     body_content_domain2 = CHECK_DOMAIN_BROKEN.copy()
     body_content_domain2["name"] = domain2.name
-    responses.add(
-        responses.GET,
-        re.compile(rf".*/domains/{domain1.name}/check"),
-        body=json.dumps(body_content_domain1),
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain1.name}/check"),
+        json=body_content_domain1,
+        status_code=status.HTTP_200_OK,
     )
-    responses.add(
-        responses.GET,
-        re.compile(rf".*/domains/{domain2.name}/check"),
-        body=json.dumps(body_content_domain2),
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain2.name}/check"),
+        json=body_content_domain2,
+        status_code=status.HTTP_200_OK,
     )
     response = client.post(url, data, follow=True)
     assert response.status_code == status.HTTP_200_OK
@@ -99,10 +96,9 @@ def test_fetch_domain_status__should_switch_to_failed_when_domain_broken(client)
     assert "Check domains done with success" in response.content.decode("utf-8")
 
 
-@responses.activate
-@pytest.mark.django_db
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
 def test_fetch_domain_status__should_switch_to_enabled_when_domain_ok(
-    client, dimail_token_ok
+    client, dimail_token_ok, httpx2_mock
 ):  # pylint: disable=W0613
     """Test admin action should switch domain state to ENABLED
     when dimail's response is "ok". It should also activate any pending mailbox."""
@@ -121,21 +117,19 @@ def test_fetch_domain_status__should_switch_to_enabled_when_domain_ok(
     body_content_domain1 = CHECK_DOMAIN_OK.copy()
     body_content_domain1["name"] = domain1.name
 
-    responses.add(
-        responses.GET,
-        re.compile(rf".*/domains/{domain1.name}/check"),
-        body=json.dumps(body_content_domain1),
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain1.name}/check"),
+        json=body_content_domain1,
+        status_code=status.HTTP_200_OK,
     )
     # we need to get a token to create mailboxes
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{domain1.name}/mailboxes/"),
-        body=response_mailbox_created(f"truc@{domain1.name}"),
-        status=status.HTTP_201_CREATED,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{domain1.name}/mailboxes/"),
+        json=response_mailbox_created(f"truc@{domain1.name}"),
+        status_code=status.HTTP_201_CREATED,
     )
 
     response = client.post(url, data, follow=True)
@@ -157,9 +151,7 @@ def test_fetch_domain_status__should_switch_to_enabled_when_domain_ok(
         enums.MailDomainStatusChoices.ENABLED,
     ],
 )
-@responses.activate
-@pytest.mark.django_db
-def test_fetch_domain_expected_config(client, domain_status):
+def test_fetch_domain_expected_config(client, domain_status, httpx2_mock):
     """Test admin action to fetch domain expected config from dimail."""
     admin = core_factories.UserFactory(is_staff=True, is_superuser=True)
     client.force_login(admin)
@@ -168,12 +160,11 @@ def test_fetch_domain_expected_config(client, domain_status):
         "action": "fetch_domain_expected_config_from_dimail",
         "_selected_action": [domain.id],
     }
-    responses.add(
-        responses.GET,
-        re.compile(rf".*/domains/{domain.name}/spec/"),
-        body=json.dumps(DOMAIN_SPEC),
-        status=status.HTTP_200_OK,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="GET",
+        url=re.compile(rf".*/domains/{domain.name}/spec/"),
+        json=DOMAIN_SPEC,
+        status_code=status.HTTP_200_OK,
     )
     url = reverse("admin:mailbox_manager_maildomain_changelist")
     response = client.post(url, data, follow=True)
@@ -182,7 +173,6 @@ def test_fetch_domain_expected_config(client, domain_status):
     assert domain.expected_config == DOMAIN_SPEC
 
 
-@pytest.mark.django_db
 def test_fetch_domain_expected_config__should_not_fetch_for_disabled_domain(client):
     """Test admin action to fetch domain expected config from dimail."""
     admin = core_factories.UserFactory(is_staff=True, is_superuser=True)
@@ -202,9 +192,8 @@ def test_fetch_domain_expected_config__should_not_fetch_for_disabled_domain(clie
     )
 
 
-@responses.activate
-@pytest.mark.django_db
-def test_send_pending_mailboxes(client, dimail_token_ok):  # pylint: disable=W0613
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
+def test_send_pending_mailboxes(client, dimail_token_ok, httpx2_mock):  # pylint: disable=W0613
     """Test admin action to send pending mailboxes to dimail."""
     admin = core_factories.UserFactory(is_staff=True, is_superuser=True)
     client.force_login(admin)
@@ -220,12 +209,11 @@ def test_send_pending_mailboxes(client, dimail_token_ok):  # pylint: disable=W06
     url = reverse("admin:mailbox_manager_maildomain_changelist")
     for mailbox in mailboxes:
         # token response in fixtures
-        responses.add(
-            responses.POST,
-            re.compile(rf".*/domains/{domain.name}/mailboxes/"),
-            body=response_mailbox_created(f"{mailbox.local_part}@{domain.name}"),
-            status=status.HTTP_201_CREATED,
-            content_type="application/json",
+        httpx2_mock.add_response(
+            method="POST",
+            url=re.compile(rf".*/domains/{domain.name}/mailboxes/"),
+            json=response_mailbox_created(f"{mailbox.local_part}@{domain.name}"),
+            status_code=status.HTTP_201_CREATED,
         )
     response = client.post(url, data, follow=True)
 
@@ -235,9 +223,9 @@ def test_send_pending_mailboxes(client, dimail_token_ok):  # pylint: disable=W06
         assert mailbox.status == enums.MailboxStatusChoices.ENABLED
 
 
-@responses.activate
-@pytest.mark.django_db
-def test_send_pending_mailboxes__listing_failed_mailboxes(client, dimail_token_ok):  # pylint: disable=W0613
+def test_send_pending_mailboxes__listing_failed_mailboxes(
+    client, dimail_token_ok, httpx2_mock
+):  # pylint: disable=W0613
     """Test admin action to send pending mailboxes to dimail."""
     admin = core_factories.UserFactory(is_staff=True, is_superuser=True)
     client.force_login(admin)
@@ -252,12 +240,11 @@ def test_send_pending_mailboxes__listing_failed_mailboxes(client, dimail_token_o
 
     url = reverse("admin:mailbox_manager_maildomain_changelist")
     # token response in fixtures
-    responses.add(
-        responses.POST,
-        re.compile(rf".*/domains/{domain.name}/mailboxes/"),
-        body=response_mailbox_created(f"{mailbox.local_part}@{domain.name}"),
-        status=status.HTTP_409_CONFLICT,
-        content_type="application/json",
+    httpx2_mock.add_response(
+        method="POST",
+        url=re.compile(rf".*/domains/{domain.name}/mailboxes/"),
+        json=response_mailbox_created(f"{mailbox.local_part}@{domain.name}"),
+        status_code=status.HTTP_409_CONFLICT,
     )
     response = client.post(url, data, follow=True)
 
@@ -270,7 +257,6 @@ def test_send_pending_mailboxes__listing_failed_mailboxes(client, dimail_token_o
     assert mailbox.status == enums.MailboxStatusChoices.PENDING
 
 
-@pytest.mark.django_db
 def test_export_domains_infos(client, django_assert_num_queries):
     """Test admin action to export."""
 

@@ -47,7 +47,6 @@ def hook_settings_fixture(settings):
     get_organization_metadata_schema()
 
 
-@responses.activate
 @pytest.mark.parametrize(
     "nature_juridique,is_commune,is_public_service",
     [
@@ -58,12 +57,12 @@ def hook_settings_fixture(settings):
     ],
 )
 def test_organization_plugins_run_after_create(
-    hook_settings, nature_juridique, is_commune, is_public_service
+    hook_settings, nature_juridique, is_commune, is_public_service, httpx2_mock
 ):
     """Test the run_after_create method of the organization plugins for nominal case."""
-    responses.add(
-        responses.GET,
-        "https://recherche-entreprises.api.gouv.fr/search?q=12345678901234",
+    httpx2_mock.add_response(
+        method="GET",
+        url="https://recherche-entreprises.api.gouv.fr/search?q=12345678901234",
         json={
             "results": [
                 {
@@ -86,7 +85,7 @@ def test_organization_plugins_run_after_create(
             "per_page": 10,
             "total_pages": 1,
         },
-        status=200,
+        status_code=200,
     )
 
     organization = Organization.objects.create(
@@ -103,14 +102,14 @@ def test_organization_plugins_run_after_create(
     assert organization.metadata["is_public_service"] == is_public_service
 
 
-@responses.activate
-def test_organization_plugins_run_after_create_api_fail(hook_settings):
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
+def test_organization_plugins_run_after_create_api_fail(hook_settings, httpx2_mock):
     """Test the plugin when the API call fails."""
-    responses.add(
-        responses.GET,
-        "https://recherche-entreprises.api.gouv.fr/search?q=12345678901234",
+    httpx2_mock.add_response(
+        method="GET",
+        url="https://recherche-entreprises.api.gouv.fr/search?q=12345678901234",
         json={"error": "Internal Server Error"},
-        status=500,
+        status_code=500,
     )
 
     organization = Organization.objects.create(
@@ -119,7 +118,6 @@ def test_organization_plugins_run_after_create_api_fail(hook_settings):
     assert organization.name == "12345678901234"
 
 
-@responses.activate
 @pytest.mark.parametrize(
     "results",
     [
@@ -137,13 +135,16 @@ def test_organization_plugins_run_after_create_api_fail(hook_settings):
         },
     ],
 )
-def test_organization_plugins_run_after_create_missing_data(hook_settings, results):
+@pytest.mark.httpx2_mock(can_send_already_matched_responses=True)
+def test_organization_plugins_run_after_create_missing_data(
+    hook_settings, results, httpx2_mock
+):
     """Test the plugin when the API call returns missing data."""
-    responses.add(
-        responses.GET,
-        "https://recherche-entreprises.api.gouv.fr/search?q=12345678901234",
+    httpx2_mock.add_response(
+        method="GET",
+        url="https://recherche-entreprises.api.gouv.fr/search?q=12345678901234",
         json=results,
-        status=200,
+        status_code=200,
     )
 
     organization = Organization.objects.create(
@@ -163,14 +164,13 @@ def test_organization_plugins_run_after_create_name_already_set(
     assert organization.name == "Magic WOW"
 
 
-@responses.activate
 def test_organization_plugins_run_after_create_no_list_enseignes(
-    hook_settings,
+    hook_settings, httpx2_mock
 ):
     """Test the run_after_create method of the organization plugins for nominal case."""
-    responses.add(
-        responses.GET,
-        "https://recherche-entreprises.api.gouv.fr/search?q=12345678901234",
+    httpx2_mock.add_response(
+        method="GET",
+        url="https://recherche-entreprises.api.gouv.fr/search?q=12345678901234",
         json={
             "results": [
                 {
@@ -194,7 +194,7 @@ def test_organization_plugins_run_after_create_no_list_enseignes(
             "per_page": 10,
             "total_pages": 1,
         },
-        status=200,
+        status_code=200,
     )
 
     organization = Organization.objects.create(

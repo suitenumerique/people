@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 
-import requests
+import httpx2
 from rest_framework import status
 
 from mailbox_manager import enums
@@ -104,7 +104,7 @@ class Command(BaseCommand):
         Send a request to create a new user.
         """
 
-        response = requests.post(
+        response = httpx2.post(
             url=f"{DIMAIL_URL}/users/",
             json={
                 "name": name,

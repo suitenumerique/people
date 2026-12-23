@@ -64,7 +64,7 @@ def test_api_mailboxes__enable_viewer_failure():
     "role",
     [enums.MailDomainRoleChoices.OWNER, enums.MailDomainRoleChoices.ADMIN],
 )
-def test_api_mailboxes__enable_roles_success(role):
+def test_api_mailboxes__enable_roles_success(role, dimail_token_ok, httpx2_mock):
     """Users with owner or admin role should be able to enable mailbox on the mail domain."""
     mailbox = factories.MailboxFactory(status=enums.MailboxStatusChoices.DISABLED)
     access = factories.MailDomainAccessFactory(role=role, domain=mailbox.domain)
@@ -72,26 +72,16 @@ def test_api_mailboxes__enable_roles_success(role):
     client = APIClient()
     client.force_login(access.user)
 
-    with responses.RequestsMock() as rsps:
-        # Ensure successful response using "responses":
-        rsps.add(
-            rsps.GET,
-            re.compile(r".*/token/"),
-            body='{"access_token": "domain_owner_token"}',
-            status=status.HTTP_200_OK,
-            content_type="application/json",
-        )
-        rsps.add(
-            rsps.PATCH,
-            re.compile(
-                rf".*/domains/{mailbox.domain.name}/mailboxes/{mailbox.local_part}"
-            ),
-            status=status.HTTP_200_OK,
-            content_type="application/json",
-        )
-        response = client.post(
-            f"/api/v1.0/mail-domains/{mailbox.domain.slug}/mailboxes/{mailbox.pk}/enable/",
-        )
+    httpx2_mock.add_response(
+        method="PATCH",
+        url=re.compile(
+            rf".*/domains/{mailbox.domain.name}/mailboxes/{mailbox.local_part}"
+        ),
+        status_code=status.HTTP_200_OK,
+    )
+    response = client.post(
+        f"/api/v1.0/mail-domains/{mailbox.domain.slug}/mailboxes/{mailbox.pk}/enable/",
+    )
     assert response.status_code == status.HTTP_200_OK
     mailbox = models.Mailbox.objects.get()
 
