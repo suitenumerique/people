@@ -222,8 +222,8 @@ def test_api_mail_domains__no_creation_when_dimail_duplicate(
         assert response.json() == dimail_error["detail"]
 
     # check logs
-    assert len(caplog.records) == 3
-    record = caplog.records[1]
+    assert len(caplog.records) == 2
+    record = caplog.records[0]
     assert record.levelname == "ERROR"
     assert (
         record.message

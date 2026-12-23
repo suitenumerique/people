@@ -342,9 +342,9 @@ def test_api_mailboxes__create_without_secondary_email(
     )
     assert response.status_code == status.HTTP_201_CREATED
     mailbox = models.Mailbox.objects.get()
-    assert len(caplog.records) == 6
+    assert len(caplog.records) == 1
     assert (
-        caplog.records[4].message
+        caplog.records[0].message
         == f"Email notification for {mailbox} creation not sent "
         "because no secondary email found"
     )
@@ -912,8 +912,8 @@ def test_api_mailboxes__handling_dimail_unexpected_error(
     assert mailbox.status == enums.MailboxStatusChoices.PENDING
 
     # Check error logger was called
-    assert len(caplog.records) == 6
-    dimail_500 = caplog.records[4]
+    assert len(caplog.records) == 2
+    dimail_500 = caplog.records[0]
     assert dimail_500.levelname == "ERROR"
     assert (
         dimail_500.message
