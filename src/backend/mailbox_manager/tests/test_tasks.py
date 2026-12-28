@@ -14,7 +14,7 @@ from django.test import override_settings
 import pytest
 import responses
 
-from mailbox_manager import enums, factories, tasks
+from mailbox_manager import enums, factories, models, tasks
 
 from .fixtures.dimail import (
     CHECK_DOMAIN_BROKEN_EXTERNAL,
@@ -185,3 +185,45 @@ def test_fetch_domains_status_error_handling(caplog):
     assert domain.status == enums.MailDomainStatusChoices.ENABLED
     # Check that error was logged
     assert f"Failed to fetch status for domain {domain.name}" in caplog.text
+
+
+@responses.activate
+def test_import_missing_dimail_objects_error_handling(
+    caplog,
+    dimail_token_ok,  # pylint: disable=unused-argument
+):
+    """An error on a domain should not prevent importing the others."""
+    caplog.set_level("ERROR")
+
+    domain_unreachable = factories.MailDomainEnabledFactory()
+    domain_healthy = factories.MailDomainEnabledFactory()
+    domain_invalid = factories.MailDomainEnabledFactory()
+
+    responses.get(
+        re.compile(rf".*/domains/{domain_unreachable.name}/mailboxes/"),
+        json={"detail": "Internal Server Error"},
+        status=500,
+    )
+    for domain, given_name in [(domain_healthy, "Jeanne"), (domain_invalid, "")]:
+        responses.get(
+            re.compile(rf".*/domains/{domain.name}/mailboxes/"),
+            json=[
+                {
+                    "email": f"contact@{domain.name}",
+                    "features": ["ox"],
+                    "extras": {"ox": {"given_name": given_name, "sur_name": "Doe"}},
+                }
+            ],
+        )
+    responses.get(
+        re.compile(rf".*/domains/{domain_healthy.name}/aliases/"),
+        json=[{"username": "alias", "destination": "contact@example.com"}],
+    )
+
+    tasks.import_missing_dimail_objects()
+
+    assert models.Mailbox.objects.get().domain == domain_healthy
+    assert models.Alias.objects.get().domain == domain_healthy
+    for domain in (domain_unreachable, domain_invalid):
+        assert f"Failed to import objects for domain {domain.name}" in caplog.text
+    assert domain_healthy.name not in caplog.text

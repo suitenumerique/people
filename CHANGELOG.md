@@ -9,6 +9,7 @@ and this project adheres to
 ## [Unreleased]
 
 - ⬆️(dependencies) bump eslint to 9.39.5
+- 🐛(dimail) keep importing other domains when one fails
 
 ## [1.28.1] - 2026-12-08
 
