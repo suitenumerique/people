@@ -3,6 +3,7 @@
 import time
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 
 import requests
 from celery import Celery
@@ -58,5 +59,10 @@ def import_missing_dimail_objects():
     for domain in MailDomain.objects.filter(
         status=enums.MailDomainStatusChoices.ENABLED
     ):
-        client.import_mailboxes(domain)
-        client.import_aliases(domain)
+        try:
+            client.import_mailboxes(domain)
+            client.import_aliases(domain)
+        except (requests.exceptions.RequestException, ValidationError) as err:
+            logger.exception(
+                "Failed to import objects for domain %s: %s", domain.name, err
+            )
