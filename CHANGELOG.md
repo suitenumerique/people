@@ -8,6 +8,7 @@ and this project adheres to
 
 ## [Unreleased]
 
+- ♻️(backend) use factory traits for mail domain and mailbox statuses
 - ⬆️(dependencies) bump eslint to 9.39.5
 
 ## [1.28.1] - 2026-12-08

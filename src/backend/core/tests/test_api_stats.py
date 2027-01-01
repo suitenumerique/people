@@ -18,7 +18,7 @@ pytestmark = pytest.mark.django_db
 def test_api_stats__anonymous(django_assert_num_queries):
     """Stats endpoint should be available even when not connected."""
 
-    domains_factories.MailDomainEnabledFactory.create_batch(5)
+    domains_factories.MailDomainFactory.create_batch(5, enabled=True)
     domains_factories.AliasFactory.create_batch(2)
 
     # clear cache to allow stats count
@@ -56,7 +56,9 @@ def test_api_stats__expected_count():
         client.force_login(user)
 
     domains_factories.MailDomainFactory.create_batch(1)
-    enabled_domain, _ = domains_factories.MailDomainEnabledFactory.create_batch(2)
+    enabled_domain, _ = domains_factories.MailDomainFactory.create_batch(
+        2, enabled=True
+    )
     domains_factories.MailboxFactory.create_batch(10, domain=enabled_domain)
     domains_factories.AliasFactory.create_batch(2, domain=enabled_domain)
 

@@ -49,7 +49,7 @@ def test_api_mailboxes__reset_password_no_access_forbidden_not_found():
 
 def test_api_mailboxes__reset_password_viewer_forbidden():
     """Domain viewers should not be able to reset passwords on mailboxes."""
-    mailbox = factories.MailboxEnabledFactory()
+    mailbox = factories.MailboxFactory(enabled=True)
     viewer_access = factories.MailDomainAccessFactory(
         role=enums.MailDomainRoleChoices.VIEWER, domain=mailbox.domain
     )
@@ -68,7 +68,7 @@ def test_api_mailboxes__reset_password_viewer_forbidden():
 
 def test_api_mailboxes__reset_password_no_secondary_email():
     """Should not try to reset password if no secondary email is specified."""
-    mail_domain = factories.MailDomainEnabledFactory()
+    mail_domain = factories.MailDomainFactory(enabled=True)
     access = factories.MailDomainAccessFactory(
         role=enums.MailDomainRoleChoices.OWNER, domain=mail_domain
     )
@@ -78,7 +78,9 @@ def test_api_mailboxes__reset_password_no_secondary_email():
     error = "Please add a secondary email before resetting the password."
 
     # Mailbox with no secondary email
-    mailbox = factories.MailboxEnabledFactory(domain=mail_domain, secondary_email=None)
+    mailbox = factories.MailboxFactory(
+        enabled=True, domain=mail_domain, secondary_email=None
+    )
     response = client.post(
         f"/api/v1.0/mail-domains/{mail_domain.slug}/mailboxes/{mailbox.pk}/reset_password/"
     )
@@ -86,7 +88,9 @@ def test_api_mailboxes__reset_password_no_secondary_email():
     assert response.json() == [error]
 
     # Mailbox with empty secondary email
-    mailbox = factories.MailboxEnabledFactory(domain=mail_domain, secondary_email="")
+    mailbox = factories.MailboxFactory(
+        enabled=True, domain=mail_domain, secondary_email=""
+    )
     response = client.post(
         f"/api/v1.0/mail-domains/{mail_domain.slug}/mailboxes/{mailbox.pk}/reset_password/"
     )
@@ -94,7 +98,7 @@ def test_api_mailboxes__reset_password_no_secondary_email():
     assert response.json() == [error]
 
     # Mailbox with primary email as secondary email
-    mailbox = factories.MailboxEnabledFactory(domain=mail_domain)
+    mailbox = factories.MailboxFactory(enabled=True, domain=mail_domain)
     mailbox.secondary_email = str(mailbox)
     mailbox.save()
     response = client.post(
@@ -115,8 +119,8 @@ def test_api_mailboxes__reset_password_no_secondary_email():
 def test_api_mailboxes__reset_password_admin_successful(role, dimail_token_ok):  # pylint: disable=W0613
     """Owner and admin users should be able to reset password on mailboxes.
     New password should be sent to secondary email."""
-    mail_domain = factories.MailDomainEnabledFactory()
-    mailbox = factories.MailboxEnabledFactory(domain=mail_domain)
+    mail_domain = factories.MailDomainFactory(enabled=True)
+    mailbox = factories.MailboxFactory(enabled=True, domain=mail_domain)
 
     access = factories.MailDomainAccessFactory(role=role, domain=mail_domain)
     client = APIClient()
@@ -159,8 +163,8 @@ def test_api_mailboxes__reset_password_connexion_failed(dimail_token_ok):  # pyl
     """
     No mail is sent when password reset failed because of connexion error.
     """
-    mail_domain = factories.MailDomainEnabledFactory()
-    mailbox = factories.MailboxEnabledFactory(domain=mail_domain)
+    mail_domain = factories.MailDomainFactory(enabled=True)
+    mailbox = factories.MailboxFactory(enabled=True, domain=mail_domain)
 
     access = factories.MailDomainAccessFactory(
         role=enums.MailDomainRoleChoices.OWNER, domain=mail_domain

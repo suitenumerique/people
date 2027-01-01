@@ -59,7 +59,7 @@ def test_api_mailboxes__login_link_viewer_forbidden():
     client.force_login(viewer_access.user)
 
     # another user's mailbox
-    mailbox = factories.MailboxEnabledFactory(domain=viewer_access.domain)
+    mailbox = factories.MailboxFactory(enabled=True, domain=viewer_access.domain)
     response = client.post(
         f"/api/v1.0/mail-domains/{mailbox.domain.slug}/mailboxes/{mailbox.pk}/login_link/"
     )
@@ -71,7 +71,7 @@ def test_api_mailboxes__login_link_viewer_forbidden():
 
 def test_api_mailboxes__login_link_no_secondary_email():
     """Should not try to get login link if no secondary email is specified."""
-    mail_domain = factories.MailDomainEnabledFactory()
+    mail_domain = factories.MailDomainFactory(enabled=True)
     access = factories.MailDomainAccessFactory(
         role=enums.MailDomainRoleChoices.OWNER, domain=mail_domain
     )
@@ -82,7 +82,9 @@ def test_api_mailboxes__login_link_no_secondary_email():
 Please add a valid secondary email before trying again."
 
     # Mailbox with no secondary email
-    mailbox = factories.MailboxEnabledFactory(domain=mail_domain, secondary_email=None)
+    mailbox = factories.MailboxFactory(
+        enabled=True, domain=mail_domain, secondary_email=None
+    )
     response = client.post(
         f"/api/v1.0/mail-domains/{mail_domain.slug}/mailboxes/{mailbox.pk}/login_link/"
     )
@@ -90,7 +92,9 @@ Please add a valid secondary email before trying again."
     assert response.json() == [error]
 
     # Mailbox with empty secondary email
-    mailbox = factories.MailboxEnabledFactory(domain=mail_domain, secondary_email="")
+    mailbox = factories.MailboxFactory(
+        enabled=True, domain=mail_domain, secondary_email=""
+    )
     response = client.post(
         f"/api/v1.0/mail-domains/{mail_domain.slug}/mailboxes/{mailbox.pk}/login_link/"
     )
@@ -98,7 +102,7 @@ Please add a valid secondary email before trying again."
     assert response.json() == [error]
 
     # Mailbox with primary email as secondary email
-    mailbox = factories.MailboxEnabledFactory(domain=mail_domain)
+    mailbox = factories.MailboxFactory(enabled=True, domain=mail_domain)
     mailbox.secondary_email = str(mailbox)
     mailbox.save()
     response = client.post(
@@ -121,7 +125,7 @@ def test_api_mailboxes__login_link_admin_successful(role, dimail_token_ok, caplo
     """Owner and admin users should be able to request login link for any mailboxes.
     Login links should be sent to secondary email."""
     caplog.set_level(logging.INFO)
-    mailbox = factories.MailboxEnabledFactory()
+    mailbox = factories.MailboxFactory(enabled=True)
 
     access = factories.MailDomainAccessFactory(role=role, domain=mailbox.domain)
     client = APIClient()
@@ -158,8 +162,8 @@ def test_api_mailboxes__login_link_connexion_failed(dimail_token_ok):  # pylint:
     """
     No mail is sent when login link request failed because of connexion error.
     """
-    mail_domain = factories.MailDomainEnabledFactory()
-    mailbox = factories.MailboxEnabledFactory(domain=mail_domain)
+    mail_domain = factories.MailDomainFactory(enabled=True)
+    mailbox = factories.MailboxFactory(enabled=True, domain=mail_domain)
 
     access = factories.MailDomainAccessFactory(
         role=enums.MailDomainRoleChoices.OWNER, domain=mail_domain

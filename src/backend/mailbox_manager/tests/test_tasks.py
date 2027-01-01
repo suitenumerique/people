@@ -30,8 +30,8 @@ pytestmark = pytest.mark.django_db
 def test_fetch_domain_status_task_success():  # pylint: disable=too-many-locals
     """Test fetch domain status from dimail task"""
 
-    domain_enabled1 = factories.MailDomainEnabledFactory()
-    domain_enabled2 = factories.MailDomainEnabledFactory()
+    domain_enabled1 = factories.MailDomainFactory(enabled=True)
+    domain_enabled2 = factories.MailDomainFactory(enabled=True)
     domain_disabled = factories.MailDomainFactory(
         status=enums.MailDomainStatusChoices.DISABLED
     )
@@ -167,7 +167,7 @@ def test_fetch_domains_status_error_handling(caplog):
     """Test fetch domain status from dimail task with error"""
     caplog.set_level("ERROR")
 
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
 
     # Mock dimail API with error response
     responses.add(

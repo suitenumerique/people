@@ -62,8 +62,8 @@ def test_fetch_domain_status__should_switch_to_failed_when_domain_broken(client)
     """Test admin action to check health of some domains"""
     admin = core_factories.UserFactory(is_staff=True, is_superuser=True)
     client.force_login(admin)
-    domain1 = factories.MailDomainEnabledFactory()
-    domain2 = factories.MailDomainEnabledFactory()
+    domain1 = factories.MailDomainFactory(enabled=True)
+    domain2 = factories.MailDomainFactory(enabled=True)
     data = {
         "action": "fetch_domain_status_from_dimail",
         "_selected_action": [
@@ -278,16 +278,19 @@ def test_export_domains_infos(client, django_assert_num_queries):
     client.force_login(admin)
 
     domains = [
-        factories.MailDomainEnabledFactory(
+        factories.MailDomainFactory(
+            enabled=True,
             users=[(core_factories.UserFactory(), "owner")]
         ),
-        factories.MailDomainEnabledFactory(
+        factories.MailDomainFactory(
+            enabled=True,
             users=[
                 (core_factories.UserFactory(), "owner"),
                 (core_factories.UserFactory(), "administrator"),
             ]
         ),
-        factories.MailDomainEnabledFactory(
+        factories.MailDomainFactory(
+            enabled=True,
             users=[
                 (core_factories.UserFactory(), "owner"),
                 (core_factories.UserFactory(), "viewer"),

@@ -177,7 +177,7 @@ def test_api_mailboxes_patch__no_updating_domain_or_local_part(role):
     client = APIClient()
     client.force_login(user)
 
-    other_domain = factories.MailDomainEnabledFactory()
+    other_domain = factories.MailDomainFactory(enabled=True)
     local_part = mailbox.local_part
     response = client.patch(
         f"/api/v1.0/mail-domains/{mailbox.domain.slug}/mailboxes/{mailbox.pk}/",

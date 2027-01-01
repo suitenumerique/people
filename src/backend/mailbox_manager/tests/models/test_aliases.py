@@ -14,6 +14,6 @@ def test_models_aliases__devnull_destination_ok():
 
     models.Alias.objects.create(
         local_part="spam",
-        domain=factories.MailDomainEnabledFactory(),
+        domain=factories.MailDomainFactory(enabled=True),
         destination="devnull@devnull",
     )

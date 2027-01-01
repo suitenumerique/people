@@ -18,7 +18,7 @@ pytestmark = pytest.mark.django_db
 
 def test_api_mailboxes__disable_anonymous_forbidden():
     """Anonymous users should not be able to disable a mailbox via the API."""
-    mailbox = factories.MailboxEnabledFactory()
+    mailbox = factories.MailboxFactory(enabled=True)
     response = APIClient().post(
         f"/api/v1.0/mail-domains/{mailbox.domain.slug}/mailboxes/{mailbox.pk}/disable/",
     )
@@ -34,7 +34,7 @@ def test_api_mailboxes__disable_no_access_forbidden_not_found():
     client = APIClient()
     client.force_login(user)
 
-    mailbox = factories.MailboxEnabledFactory()
+    mailbox = factories.MailboxFactory(enabled=True)
     response = client.post(
         f"/api/v1.0/mail-domains/{mailbox.domain.slug}/mailboxes/{mailbox.pk}/disable/",
     )
@@ -45,7 +45,7 @@ def test_api_mailboxes__disable_no_access_forbidden_not_found():
 
 def test_api_mailboxes__disable_viewer_failure():
     """Users with viewer role should not be able to disable mailbox on the mail domain."""
-    mailbox = factories.MailboxEnabledFactory()
+    mailbox = factories.MailboxFactory(enabled=True)
     access = factories.MailDomainAccessFactory(
         role=enums.MailDomainRoleChoices.VIEWER, domain=mailbox.domain
     )
@@ -67,7 +67,7 @@ def test_api_mailboxes__disable_viewer_failure():
 )
 def test_api_mailboxes__disable_roles_success(role):
     """Users with owner or admin role should be able to disable mailbox on the mail domain."""
-    mailbox = factories.MailboxEnabledFactory()
+    mailbox = factories.MailboxFactory(enabled=True)
     access = factories.MailDomainAccessFactory(role=role, domain=mailbox.domain)
 
     client = APIClient()

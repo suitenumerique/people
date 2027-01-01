@@ -30,7 +30,7 @@ def test_dimail_synchronization__already_sync(dimail_token_ok):
     """
     No mailbox should be created when everything is already synced.
     """
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
     factories.MailboxFactory.create_batch(3, domain=domain)
 
     pre_sync_mailboxes = models.Mailbox.objects.filter(domain=domain)
@@ -80,7 +80,7 @@ def test_dimail_import_mailboxes(caplog, dimail_token_ok):  # pylint: disable=W0
     and log errors for invalid ones."""
     caplog.set_level(logging.INFO)
 
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
 
     existing_alias = factories.AliasFactory(domain=domain)
 

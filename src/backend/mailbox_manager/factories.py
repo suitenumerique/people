@@ -26,6 +26,17 @@ class MailDomainFactory(factory.django.DjangoModelFactory):
         django_get_or_create = ("name",)
         skip_postgeneration_save = True
 
+    class Params:
+        """Factory traits for mail domain statuses."""
+
+        pending = factory.Trait(status=enums.MailDomainStatusChoices.PENDING)
+        enabled = factory.Trait(status=enums.MailDomainStatusChoices.ENABLED)
+        failed = factory.Trait(status=enums.MailDomainStatusChoices.FAILED)
+        disabled = factory.Trait(status=enums.MailDomainStatusChoices.DISABLED)
+        action_required = factory.Trait(
+            status=enums.MailDomainStatusChoices.ACTION_REQUIRED
+        )
+
     name = factory.Sequence(lambda n: f"domain{n!s}.com")
     slug = factory.LazyAttribute(lambda o: slugify(o.name))
     support_email = factory.Faker("email")
@@ -44,12 +55,6 @@ class MailDomainFactory(factory.django.DjangoModelFactory):
                 )
 
 
-class MailDomainEnabledFactory(MailDomainFactory):
-    """A factory to create mail domain enabled."""
-
-    status = enums.MailDomainStatusChoices.ENABLED
-
-
 class MailDomainAccessFactory(factory.django.DjangoModelFactory):
     """A factory to create mail domain accesses."""
 
@@ -57,7 +62,7 @@ class MailDomainAccessFactory(factory.django.DjangoModelFactory):
         model = models.MailDomainAccess
 
     user = factory.SubFactory(core_factories.UserFactory)
-    domain = factory.SubFactory(MailDomainEnabledFactory)
+    domain = factory.SubFactory(MailDomainFactory, enabled=True)
     role = factory.fuzzy.FuzzyChoice(
         [r[0] for r in enums.MailDomainRoleChoices.choices]
     )
@@ -69,21 +74,23 @@ class MailboxFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = models.Mailbox
 
+    class Params:
+        """Factory traits for mailbox statuses."""
+
+        pending = factory.Trait(status=enums.MailboxStatusChoices.PENDING)
+        enabled = factory.Trait(status=enums.MailboxStatusChoices.ENABLED)
+        failed = factory.Trait(status=enums.MailboxStatusChoices.FAILED)
+        disabled = factory.Trait(status=enums.MailboxStatusChoices.DISABLED)
+
     first_name = factory.Faker("first_name", locale="fr_FR")
     last_name = factory.Faker("last_name", locale="de_DE")
 
     local_part = factory.LazyAttribute(
         lambda a: f"{slugify(a.first_name)}.{slugify(a.last_name)}"
     )
-    domain = factory.SubFactory(MailDomainEnabledFactory)
+    domain = factory.SubFactory(MailDomainFactory, enabled=True)
     secondary_email = factory.Faker("email")
     password = make_password("password")
-
-
-class MailboxEnabledFactory(MailboxFactory):
-    """A factory to create mailbox enabled."""
-
-    status = enums.MailboxStatusChoices.ENABLED
 
 
 class MailDomainInvitationFactory(factory.django.DjangoModelFactory):
@@ -92,7 +99,7 @@ class MailDomainInvitationFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = models.MailDomainInvitation
 
-    domain = factory.SubFactory(MailDomainEnabledFactory)
+    domain = factory.SubFactory(MailDomainFactory, enabled=True)
     email = factory.Faker("email")
     role = factory.fuzzy.FuzzyChoice(
         [role[0] for role in enums.MailDomainRoleChoices.choices]
@@ -106,6 +113,6 @@ class AliasFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = models.Alias
 
-    domain = factory.SubFactory(MailDomainEnabledFactory)
+    domain = factory.SubFactory(MailDomainFactory, enabled=True)
     local_part = factory.Faker("word")
     destination = factory.Faker("email")

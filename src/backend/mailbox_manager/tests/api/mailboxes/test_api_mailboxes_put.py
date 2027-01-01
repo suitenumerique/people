@@ -59,7 +59,7 @@ def test_api_mailboxes_put__unauthorized_no_mailbox():
     client = APIClient()
     client.force_login(core_factories.UserFactory())
 
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
     response = client.put(
         f"/api/v1.0/mail-domains/{domain.slug}/mailboxes/nonexistent_mailbox_pk/",
         NEW_VALUES,
@@ -179,7 +179,7 @@ def test_api_mailboxes_put__no_updating_domain_or_local_part(role):
     client = APIClient()
     client.force_login(user)
 
-    other_domain = factories.MailDomainEnabledFactory()
+    other_domain = factories.MailDomainFactory(enabled=True)
     old_local_part = mailbox.local_part
     response = client.put(
         f"/api/v1.0/mail-domains/{mailbox.domain.slug}/mailboxes/{mailbox.pk}/",
