@@ -18,7 +18,7 @@ pytestmark = pytest.mark.django_db
 
 def test_api_domain_invitations__create__anonymous():
     """Anonymous users should not be able to create invitations."""
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
     response = APIClient().post(
         f"/api/v1.0/mail-domains/{domain.slug}/invitations/",
         {
@@ -37,7 +37,7 @@ def test_api_domain_invitations__create__no_access_forbidden_not_found():
     """Users should not be permitted to send domain management invitations
     for a domain they don't manage."""
     user = core_factories.UserFactory()
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
 
     client = APIClient()
     client.force_login(user)
@@ -59,7 +59,7 @@ def test_api_domain_invitations__create__no_access_forbidden_not_found():
 def test_api_domain_invitations__admin_should_create_invites(role):
     """Owners and administrators should be able to invite new domain managers."""
     user = core_factories.UserFactory(language="fr-fr")
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
     factories.MailDomainAccessFactory(domain=domain, user=user, role=role)
 
     client = APIClient()
@@ -85,7 +85,7 @@ def test_api_domain_invitations__viewers_forbidden():
     Domain viewers should not be able to invite new domain managers.
     """
     user = core_factories.UserFactory()
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
     factories.MailDomainAccessFactory(
         domain=domain, user=user, role=enums.MailDomainRoleChoices.VIEWER
     )

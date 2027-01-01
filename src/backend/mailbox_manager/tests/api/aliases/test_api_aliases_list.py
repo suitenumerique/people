@@ -16,7 +16,7 @@ pytestmark = pytest.mark.django_db
 
 def test_api_aliases_list__anonymous():
     """Anonymous user should not be able to list aliases"""
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
     factories.AliasFactory.create_batch(3, domain=domain)
 
     response = APIClient().get(
@@ -28,7 +28,7 @@ def test_api_aliases_list__anonymous():
 def test_api_aliases_list__no_access_forbidden_not_found():
     """User authenticated but not having domain permission should not list aliases."""
     factories.MailDomainAccessFactory()  # access to another domain
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
     factories.AliasFactory.create_batch(3, domain=domain)
 
     client = APIClient()

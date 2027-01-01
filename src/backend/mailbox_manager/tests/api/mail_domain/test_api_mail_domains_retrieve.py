@@ -19,7 +19,7 @@ pytestmark = pytest.mark.django_db
 def test_api_mail_domains__retrieve_anonymous():
     """Anonymous users should not be allowed to retrieve a domain."""
 
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
     response = APIClient().get(f"/api/v1.0/mail-domains/{domain.slug}/")
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
@@ -59,7 +59,7 @@ def test_api_mail_domains__retrieve_authenticated_unrelated():
     client = APIClient()
     client.force_login(user)
 
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
 
     response = client.get(
         f"/api/v1.0/mail-domains/{domain.slug}/",
@@ -79,7 +79,7 @@ def test_api_mail_domains__retrieve_authenticated_related_successful():
     client = APIClient()
     client.force_login(user)
 
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
     factories.MailDomainAccessFactory(domain=domain, user=user)
     factories.MailboxFactory.create_batch(10, domain=domain)
 
@@ -155,7 +155,8 @@ def test_api_mail_domains__retrieve_authenticated_related_with_ok_status():
     client = APIClient()
     client.force_login(user)
 
-    domain = factories.MailDomainEnabledFactory(
+    domain = factories.MailDomainFactory(
+        enabled=True,
         last_check_details=dimail_fixtures.CHECK_DOMAIN_OK,
     )
     factories.MailDomainAccessFactory(domain=domain, user=user)

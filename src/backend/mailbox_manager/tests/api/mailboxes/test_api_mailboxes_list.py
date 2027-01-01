@@ -15,7 +15,7 @@ pytestmark = pytest.mark.django_db
 
 def test_api_mailboxes__list_anonymous():
     """Anonymous users should not be allowed to list mailboxes."""
-    mail_domain = factories.MailDomainEnabledFactory()
+    mail_domain = factories.MailDomainFactory(enabled=True)
     factories.MailboxFactory.create_batch(2, domain=mail_domain)
 
     response = APIClient().get(f"/api/v1.0/mail-domains/{mail_domain.slug}/mailboxes/")
@@ -32,7 +32,7 @@ def test_api_mailboxes__list_unrelated_not_found():
     client = APIClient()
     client.force_login(user)
 
-    mail_domain = factories.MailDomainEnabledFactory()
+    mail_domain = factories.MailDomainFactory(enabled=True)
     factories.MailboxFactory.create_batch(2, domain=mail_domain)
 
     response = client.get(f"/api/v1.0/mail-domains/{mail_domain.slug}/mailboxes/")
@@ -50,9 +50,9 @@ def test_api_mailboxes__list_unrelated_not_found():
 )
 def test_api_mailboxes__list_roles(role):
     """Owner, admin and viewer users should be able to list mailboxes"""
-    mail_domain = factories.MailDomainEnabledFactory()
-    mailbox1 = factories.MailboxEnabledFactory(domain=mail_domain)
-    mailbox2 = factories.MailboxEnabledFactory(domain=mail_domain)
+    mail_domain = factories.MailDomainFactory(enabled=True)
+    mailbox1 = factories.MailboxFactory(enabled=True, domain=mail_domain)
+    mailbox2 = factories.MailboxFactory(enabled=True, domain=mail_domain)
 
     access = factories.MailDomainAccessFactory(role=role, domain=mail_domain)
     client = APIClient()

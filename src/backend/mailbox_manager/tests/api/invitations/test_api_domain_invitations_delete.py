@@ -14,7 +14,7 @@ pytestmark = pytest.mark.django_db
 
 def test_api_domain_invitations__delete__anonymous():
     """Anonymous users should not be able to delete invitations."""
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
     invitation = factories.MailDomainInvitationFactory()
 
     response = APIClient().delete(
@@ -30,7 +30,7 @@ def test_api_domain_invitations__delete__anonymous():
 def test_api_domain_invitations__delete__no_access_not_found():
     """Users should not be permitted to delete invitations
     on domains they don't manage."""
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
     invitation = factories.MailDomainInvitationFactory()
 
     other_access = factories.MailDomainAccessFactory(role="owner")  # unrelated access

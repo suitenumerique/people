@@ -20,7 +20,7 @@ pytestmark = pytest.mark.django_db
 
 def test_api_domain_invitations__anonymous_user_should_not_list_invitations():
     """Anonymous users should not be able to list invitations."""
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
     response = APIClient().get(f"/api/v1.0/mail-domains/{domain.slug}/invitations/")
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
@@ -31,7 +31,7 @@ def test_api_domain_invitations__domain_managers_should_list_invitations():
     in domains they manage, including from other issuers.
     """
     auth_user, other_user = core_factories.UserFactory.create_batch(2)
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
     factories.MailDomainAccessFactory(
         domain=domain, user=auth_user, role=enums.MailDomainRoleChoices.ADMIN
     )
@@ -54,7 +54,7 @@ def test_api_domain_invitations__domain_managers_should_list_invitations():
     time.sleep(1)
 
     # invitations from other domains should not be listed
-    other_domain = factories.MailDomainEnabledFactory()
+    other_domain = factories.MailDomainFactory(enabled=True)
     factories.MailDomainInvitationFactory.create_batch(
         2, domain=other_domain, role=enums.MailDomainRoleChoices.OWNER
     )

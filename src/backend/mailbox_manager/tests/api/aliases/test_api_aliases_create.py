@@ -21,7 +21,7 @@ pytestmark = pytest.mark.django_db
 
 def test_api_aliases_create__anonymous():
     """Anonymous user should not create aliases"""
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
 
     response = APIClient().post(
         f"/api/v1.0/mail-domains/{domain.slug}/aliases/",
@@ -33,7 +33,7 @@ def test_api_aliases_create__anonymous():
 
 def test_api_aliases_create__no_access_forbidden_not_found():
     """Unrelated user not having domain permission should not create aliases."""
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
 
     client = APIClient()
     client.force_login(core_factories.UserFactory())
@@ -47,7 +47,7 @@ def test_api_aliases_create__no_access_forbidden_not_found():
 
 def test_api_aliases_create__viewer_forbidden():
     """Domain viewers should not create aliases."""
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
     access = factories.MailDomainAccessFactory(role="viewer", domain=domain)
 
     client = APIClient()
@@ -64,7 +64,7 @@ def test_api_aliases_create__viewer_forbidden():
 def test_api_aliases_create__duplicate_forbidden():
     """Cannot create alias if existing alias same domain + local part + destination."""
     access = factories.MailDomainAccessFactory(
-        role="owner", domain=factories.MailDomainEnabledFactory()
+        role="owner", domain=factories.MailDomainFactory(enabled=True)
     )
 
     existing_alias = factories.AliasFactory(domain=access.domain)
@@ -88,7 +88,7 @@ def test_api_aliases_create__async_alias_bad_request(dimail_token_ok):
     because it already exists on dimail.
     """
     access = factories.MailDomainAccessFactory(
-        role="owner", domain=factories.MailDomainEnabledFactory()
+        role="owner", domain=factories.MailDomainFactory(enabled=True)
     )
 
     client = APIClient()
@@ -157,7 +157,7 @@ def test_api_aliases_create__admins_ok(role, dimail_token_ok):
 def test_api_aliases_create__existing_mailbox_ok(dimail_token_ok):
     """Can create alias even if local_part is already used by a mailbox."""
     access = factories.MailDomainAccessFactory(
-        role="owner", domain=factories.MailDomainEnabledFactory()
+        role="owner", domain=factories.MailDomainFactory(enabled=True)
     )
     mailbox = factories.MailboxFactory(domain=access.domain)
 
@@ -188,7 +188,7 @@ def test_api_aliases_create__existing_mailbox_ok(dimail_token_ok):
 def test_api_aliases_create__devnull_destination_ok(dimail_token_ok):
     """Can create alias where destination is devnull@devnull."""
     access = factories.MailDomainAccessFactory(
-        role="owner", domain=factories.MailDomainEnabledFactory()
+        role="owner", domain=factories.MailDomainFactory(enabled=True)
     )
 
     client = APIClient()

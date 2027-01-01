@@ -29,7 +29,7 @@ pytestmark = pytest.mark.django_db
 
 def test_api_mailboxes__create_anonymous_forbidden(mailbox_data):
     """Anonymous users should not be able to create a new mailbox via the API."""
-    mail_domain = factories.MailDomainEnabledFactory()
+    mail_domain = factories.MailDomainFactory(enabled=True)
     response = APIClient().post(
         f"/api/v1.0/mail-domains/{mail_domain.slug}/mailboxes/",
         mailbox_data,
@@ -42,7 +42,7 @@ def test_api_mailboxes__create_anonymous_forbidden(mailbox_data):
 def test_api_mailboxes__create_no_access_forbidden_not_found(mailbox_data):
     """Authenticated users should not be able to create mailbox
     without specific role on mail domain."""
-    mail_domain = factories.MailDomainEnabledFactory()
+    mail_domain = factories.MailDomainFactory(enabled=True)
 
     client = APIClient()
     client.force_login(core_factories.UserFactory())
@@ -60,7 +60,7 @@ def test_api_mailboxes__create_no_access_forbidden_not_found(mailbox_data):
 
 def test_api_mailboxes__create_viewer_forbidden(mailbox_data):
     """Users with viewer role should not be able to create mailbox on the mail domain."""
-    mail_domain = factories.MailDomainEnabledFactory()
+    mail_domain = factories.MailDomainFactory(enabled=True)
     access = factories.MailDomainAccessFactory(
         role=enums.MailDomainRoleChoices.VIEWER, domain=mail_domain
     )
@@ -153,7 +153,7 @@ def test_api_mailboxes__create_display_name_no_constraint_on_different_domains(
 )
 def test_api_mailboxes__create_roles_success(role, dimail_token_ok, mailbox_data):
     """Users with owner or admin role should be able to create mailbox on the mail domain."""
-    mail_domain = factories.MailDomainEnabledFactory()
+    mail_domain = factories.MailDomainFactory(enabled=True)
     access = factories.MailDomainAccessFactory(role=role, domain=mail_domain)
 
     client = APIClient()
@@ -203,7 +203,7 @@ def test_api_mailboxes__create_roles_success(role, dimail_token_ok, mailbox_data
 def test_api_mailboxes__create_with_accent_success(role, dimail_token_ok):
     """Users with proper abilities should be able to create mailbox on the mail domain with a
     first_name accentuated."""
-    mail_domain = factories.MailDomainEnabledFactory()
+    mail_domain = factories.MailDomainFactory(enabled=True)
     access = factories.MailDomainAccessFactory(role=role, domain=mail_domain)
 
     client = APIClient()
@@ -284,7 +284,7 @@ def test_api_mailboxes__create_administrator_missing_fields():
     Administrator users should not be able to create mailboxes
     without local part.
     """
-    mail_domain = factories.MailDomainEnabledFactory()
+    mail_domain = factories.MailDomainFactory(enabled=True)
     access = factories.MailDomainAccessFactory(
         role=enums.MailDomainRoleChoices.ADMIN, domain=mail_domain
     )
@@ -315,7 +315,7 @@ def test_api_mailboxes__create_without_secondary_email(role, caplog, dimail_toke
     Creating a new mailbox should not require a secondary email.
     We should be able to create a mailbox but not send any email notification.
     """
-    mail_domain = factories.MailDomainEnabledFactory()
+    mail_domain = factories.MailDomainFactory(enabled=True)
     access = factories.MailDomainAccessFactory(role=role, domain=mail_domain)
     client = APIClient()
     client.force_login(access.user)
@@ -355,7 +355,7 @@ def test_api_mailboxes__create_limited_claims(dimail_token_ok, mailbox_data):
     access = factories.MailDomainAccessFactory(
         role=enums.MailDomainRoleChoices.ADMIN,
         user=core_factories.UserFactory(can_register_domains=False),
-        domain=factories.MailDomainEnabledFactory(),
+        domain=factories.MailDomainFactory(enabled=True),
     )
 
     # Responses
@@ -418,7 +418,7 @@ def test_api_mailboxes__cannot_create_on_disabled_domain(role, mailbox_data):
 def test_api_mailboxes__no_dimail_call_if_mailbox_creation_failed():
     """Duplication case fails on our side at creation step thanks to unique_together
     on Mailbox model and no dimail call should be made."""
-    mail_domain = factories.MailDomainEnabledFactory()
+    mail_domain = factories.MailDomainFactory(enabled=True)
     mailbox = factories.MailboxFactory(domain=mail_domain)
     access = factories.MailDomainAccessFactory(
         role=enums.MailDomainRoleChoices.ADMIN, domain=mail_domain
@@ -454,7 +454,7 @@ def test_api_mailboxes__same_local_part_on_different_domains(dimail_token_ok):
 
     access = factories.MailDomainAccessFactory(
         role=enums.MailDomainRoleChoices.ADMIN,
-        domain=factories.MailDomainEnabledFactory(),
+        domain=factories.MailDomainFactory(enabled=True),
     )
     client = APIClient()
     client.force_login(access.user)
@@ -562,7 +562,7 @@ def test_api_mailboxes__domain_viewer_provisioning_api_not_called(mailbox_data):
     to create a mailbox on a domain they are not owner/admin of.
     """
     access = factories.MailDomainAccessFactory(
-        domain=factories.MailDomainEnabledFactory(),
+        domain=factories.MailDomainFactory(enabled=True),
         user=core_factories.UserFactory(),
         role=enums.MailDomainRoleChoices.VIEWER,
     )

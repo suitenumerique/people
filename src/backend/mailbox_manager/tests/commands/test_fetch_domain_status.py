@@ -22,8 +22,8 @@ pytestmark = pytest.mark.django_db
 @responses.activate
 def test_fetch_domain_status():
     """Test fetch domain status from dimail"""
-    domain_enabled1 = factories.MailDomainEnabledFactory()
-    domain_enabled2 = factories.MailDomainEnabledFactory()
+    domain_enabled1 = factories.MailDomainFactory(enabled=True)
+    domain_enabled2 = factories.MailDomainFactory(enabled=True)
     domain_disabled = factories.MailDomainFactory(
         status=enums.MailDomainStatusChoices.DISABLED
     )

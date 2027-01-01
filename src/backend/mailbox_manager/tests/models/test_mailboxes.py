@@ -124,7 +124,7 @@ def test_models_mailboxes__dimail_no_credentials():
     If MAIL_PROVISIONING_API_CREDENTIALS setting is not configured,
     trying to create a mailbox should raise an error.
     """
-    domain = factories.MailDomainEnabledFactory()
+    domain = factories.MailDomainFactory(enabled=True)
 
     with pytest.raises(
         exceptions.ValidationError,
